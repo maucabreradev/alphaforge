@@ -10,6 +10,15 @@ AlphaForge transforms AI-generated images into production-ready digital assets u
 
 AlphaForge is in early development. The current focus is building a stable foundation: TypeScript toolchain, testing, linting, and project structure.
 
+## Project Documentation
+
+For a full overview of the project, architecture, public API, and accepted decisions, see:
+
+- `PROJECT.md` — vision, mission, scope, and goals.
+- `ARCHITECTURE.md` — architecture and module responsibilities.
+- `API.md` — canonical registry of the public API.
+- `ADR.md` — architecture decision records.
+
 ## Development
 
 This project uses [pnpm](https://pnpm.io), Node.js 20+, and TypeScript.
@@ -32,17 +41,17 @@ pnpm install
 
 ### Workflow
 
-This repository follows Git Flow:
+This repository uses the following branching strategy:
 
 - `main` — production-ready state.
 - `develop` — integration branch for features.
-- `feature/*` — feature branches.
+- `feature/*` and `fix/*` — short-lived work branches.
 
-All changes must be made through feature branches.
+Branches are squash merged into `develop`. Releases are prepared by merging `develop` into `main`.
 
 ### Contributing
 
-Contributions should follow the principles defined in `CONSTITUTION.md`, the architecture in `ARCHITECTURE.md`, and the development guidelines in `CLAUDE.md`.
+Contributions should follow the principles defined in `CONSTITUTION.md`, the architecture in `ARCHITECTURE.md`, the public API contract in `API.md`, the accepted decisions in `ADR.md`, and the development guidelines in `CLAUDE.md`.
 
 ## License
 

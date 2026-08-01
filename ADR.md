@@ -1,0 +1,81 @@
+# ADR.md
+
+# Architecture Decision Records
+
+This document contains lightweight records of accepted architectural decisions for AlphaForge.
+
+Only accepted decisions are recorded here. Proposals and discussions should happen in issues or pull requests before an ADR is added.
+
+## Index
+
+| Number  | Title                                                        | Status   |
+| ------- | ------------------------------------------------------------ | -------- |
+| ADR-001 | Use TypeScript with strict mode                              | Accepted |
+| ADR-002 | Use pnpm as package manager                                  | Accepted |
+| ADR-003 | Use Vitest as test runner                                    | Accepted |
+| ADR-004 | Use ESLint for static analysis                               | Accepted |
+| ADR-005 | Use Sharp as the image loading backend                       | Accepted |
+| ADR-006 | Use RGBA8 as the canonical internal image representation     | Accepted |
+| ADR-007 | Use Conventional Commits                                     | Accepted |
+| ADR-008 | Use a main/develop/feature branch workflow with squash merge | Accepted |
+
+## ADR-001: Use TypeScript with strict mode
+
+- **Status:** Accepted
+- **Context:** AlphaForge needs a typed, maintainable language for production-grade image processing. Type safety is essential for correctness and refactoring confidence.
+- **Decision:** Use TypeScript with `strict` mode enabled and additional conservative compiler flags.
+- **Rationale:** Strict typing catches errors early, improves code clarity, and aligns with the project's determinism and correctness goals.
+
+## ADR-002: Use pnpm as package manager
+
+- **Status:** Accepted
+- **Context:** A package manager must install dependencies deterministically and efficiently.
+- **Decision:** Use pnpm for dependency management.
+- **Rationale:** pnpm provides fast, deterministic installs, strict dependency resolution, and disk-efficient storage.
+
+## ADR-003: Use Vitest as test runner
+
+- **Status:** Accepted
+- **Context:** The project needs a modern test runner that supports TypeScript and ESM natively.
+- **Decision:** Use Vitest for unit, integration, and regression tests.
+- **Rationale:** Vitest supports TypeScript and ESM without extra transpilation, offers fast watch mode, and integrates well with the existing toolchain.
+
+## ADR-004: Use ESLint for static analysis
+
+- **Status:** Accepted
+- **Context:** Consistent code style and static analysis are needed to keep the codebase maintainable.
+- **Decision:** Use ESLint with TypeScript-aware rules.
+- **Rationale:** ESLint is the standard TypeScript linter, configurable, and can be enforced in CI.
+
+## ADR-005: Use Sharp as the image loading backend
+
+- **Status:** Accepted
+- **Context:** AlphaForge needs robust image decoding and encoding without implementing its own codecs.
+- **Decision:** Use the Sharp library for image loading.
+- **Rationale:** Sharp is mature, widely used, supports common formats, and provides raw RGBA data efficiently.
+
+## ADR-006: Use RGBA8 as the canonical internal image representation
+
+- **Status:** Accepted
+- **Context:** All processing algorithms need a single, predictable pixel format to keep math simple and deterministic.
+- **Decision:** Represent every loaded image as RGBA8 (four 8-bit channels) through the `ImageData` interface.
+- **Rationale:** A unified pixel format simplifies algorithm implementation, reduces conversion bugs, and is sufficient for production assets. Other formats are converted at the IO boundary.
+
+## ADR-007: Use Conventional Commits
+
+- **Status:** Accepted
+- **Context:** A consistent commit format makes history readable and enables automated tooling.
+- **Decision:** All commits must follow the Conventional Commits specification.
+- **Rationale:** Conventional Commits are machine-readable, support release automation, and improve code review.
+
+## ADR-008: Use a main/develop/feature branch workflow with squash merge
+
+- **Status:** Accepted
+- **Context:** A lightweight branching model is needed to keep `main` stable while allowing parallel feature work.
+- **Decision:**
+  - `main` is the production-ready branch.
+  - `develop` is the integration branch.
+  - Work happens in `feature/*` and `fix/*` branches.
+  - Branches are merged into `develop` using squash merge.
+  - Releases are prepared by merging `develop` into `main`.
+- **Rationale:** Squash merge keeps history clean, short-lived branches isolate risk, and periodic merges to `main` create clear release boundaries.

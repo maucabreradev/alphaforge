@@ -37,6 +37,21 @@ Every algorithm implemented by AlphaForge should be:
 
 ---
 
+# Project Documentation
+
+This repository keeps its documentation close to the code so that both humans and AI assistants can rely on a single source of truth.
+
+- **PROJECT.md** defines the project vision, mission, scope, goals, and success criteria.
+- **CONSTITUTION.md** defines the permanent values and non-negotiable principles that govern every decision.
+- **ARCHITECTURE.md** describes the high-level architecture, module responsibilities, dependency rules, and data flow.
+- **API.md** is the canonical registry of the public API. Any export not listed there is internal.
+- **ADR.md** records accepted architectural decisions in a lightweight format.
+- **TASKS.md** tracks the roadmap, milestones, and current priorities.
+- **CLAUDE.md** contains the development workflow for AI coding assistants.
+- **README.md** is the end-user quick-start and contribution entry point.
+
+---
+
 # The Problem
 
 Modern image generation models are becoming extraordinarily capable.

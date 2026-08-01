@@ -229,6 +229,8 @@ Responsibilities:
 - gamma correction
 - color utilities
 
+All internal processing assumes RGBA8 as the canonical pixel representation.
+
 No alpha reconstruction belongs here.
 
 ---
@@ -523,6 +525,16 @@ new InternalPipeline().createValidator().createColorConverter().recover().cleanu
 Simple API.
 
 Powerful internals.
+
+---
+
+# Public API Contract
+
+The public API is defined exclusively by `API.md`.
+
+Only exports documented in `API.md` are considered Public and covered by the stability contract. Internal modules, functions, and types may evolve without notice.
+
+Consumers should rely only on the Public API documented in `API.md`.
 
 ---
 

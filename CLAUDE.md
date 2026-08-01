@@ -9,9 +9,12 @@ Before making any change, read and respect:
 - PROJECT.md
 - CONSTITUTION.md
 - ARCHITECTURE.md
+- API.md
+- ADR.md
 - TASKS.md
+- README.md
 
-These documents define the project's purpose, principles, architecture and current priorities.
+These documents are the project's source of truth. They define its purpose, principles, architecture, public API, accepted decisions, priorities, and usage.
 
 ---
 
@@ -81,9 +84,21 @@ Follow this cycle:
 
 ---
 
-# Git Workflow
+# Documentation Maintenance
 
-The repository follows Git Flow principles.
+Documentation must stay consistent with the implementation.
+
+- If the public API changes, update `API.md` before considering the change complete.
+- If an architectural decision is made or changed, update `ADR.md`.
+- If the roadmap or priorities change, update `TASKS.md`.
+
+Never let the implementation drift from the documentation.
+
+---
+
+# Branching Strategy
+
+The repository uses a lightweight branching strategy.
 
 Branches:
 
@@ -96,9 +111,11 @@ fix/*
 
 Rules:
 
-- Never commit directly to main.
-- Never commit directly to develop.
-- Every change must happen in a dedicated branch.
+- Never commit directly to `main`.
+- Never commit directly to `develop`.
+- Every change must happen in a dedicated `feature/*` or `fix/*` branch.
+- Branches are squash merged into `develop`.
+- Releases are prepared by merging `develop` into `main`.
 
 Examples:
 
