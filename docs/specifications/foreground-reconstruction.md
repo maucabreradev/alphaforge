@@ -107,12 +107,12 @@ F_c = (C_c - (1 - α)B_c) / α
 
 ### 4.4 Domain restriction
 
-For pixels where `α = 0`, the foreground color is undefined by the compositing
-equation. An implementation MUST handle these pixels explicitly as specified in
-Section 7.
+For pixels where `α < ALPHA_THRESHOLD`, the foreground recovery equation is
+undefined or numerically unstable. An implementation MUST handle these pixels
+explicitly as specified in Section 6.1.
 
-For pixels where `α > 0`, the foreground color is uniquely determined by the
-above equation.
+For pixels where `α ≥ ALPHA_THRESHOLD`, the foreground color is uniquely
+determined by the equation in Section 4.3.
 
 ---
 
@@ -156,22 +156,33 @@ reconstruction stage.
 
 ### 6.1 Near-zero alpha
 
-For pixels where `α` is below a positive implementation-defined threshold `α_min`,
-the implementation MUST NOT apply the division `F_c = (C_c - (1 - α)B_c) / α`.
+A mandatory `ALPHA_THRESHOLD` is REQUIRED to prevent division by a near-zero
+alpha value that would amplify quantization noise:
 
-Instead, the implementation MUST assign a deterministic fallback foreground
-color. The fallback color and the value of `α_min` MUST be documented.
+```
+ALPHA_THRESHOLD = 0.01
+```
 
-A recommended fallback color is the observed composite color `C` or the neutral
-value `(0, 0, 0)`. The choice is implementation-defined.
+For pixels where `α < ALPHA_THRESHOLD`, the implementation MUST NOT apply the
+division `F_c = (C_c - (1 - α)B_c) / α`. Instead, the recovered foreground color
+MUST default to the neutral value:
+
+```
+F_out = (0.0, 0.0, 0.0)
+```
+
+For pixels where `α ≥ ALPHA_THRESHOLD`, the foreground recovery equation MUST be
+applied.
+
+The value of `ALPHA_THRESHOLD` is mandatory and MUST NOT be configurable.
 
 ### 6.2 Clamping
 
-After foreground reconstruction, each color channel `F_c` MUST be clamped to the
-range [0, 1]:
+After foreground reconstruction, each color channel `F_c` MUST be strictly
+clamped to the physical range [0.0, 1.0]:
 
 ```
-F_c_out = clamp(F_c, 0, 1)
+F_c_out = clamp(F_c, 0.0, 1.0)
 ```
 
 This clamping is required because numerical error and out-of-gamut intermediate
@@ -197,8 +208,9 @@ The foreground reconstruction stage MUST accept the following inputs:
 3. **Alpha channel** — a scalar value `α` for every pixel, in the range [0, 1].
 
 The implementation MAY accept additional configuration parameters (e.g.,
-`α_min`, fallback color, output bit depth) provided that their behavior is
-documented.
+output bit depth) provided that their behavior is documented. The value of
+`ALPHA_THRESHOLD` and the fallback color are mandatory and MUST NOT be
+configurable.
 
 ---
 
@@ -213,7 +225,8 @@ The foreground reconstruction stage MUST produce:
 2. **Alpha channel** — the same scalar alpha value `α` for every pixel, either
    included in the output image or passed through to the next stage.
 
-The output foreground color `F_out` MUST be clamped to [0, 1] per channel.
+The output foreground color `F_out` MUST be strictly clamped to [0.0, 1.0] per
+channel.
 
 ---
 
@@ -258,9 +271,9 @@ A conforming implementation MUST:
 
 - Apply the foreground recovery equation in Section 4.3 exactly.
 - Handle near-zero alpha pixels deterministically.
-- Clamp the output foreground color to [0, 1] per channel.
+- Clamp the output foreground color to [0.0, 1.0] per channel.
 - Operate in linear RGB color space.
-- Document the fallback color and the threshold `α_min`.
+- Document the fallback color and the value of `ALPHA_THRESHOLD`.
 
 A conforming implementation MUST NOT:
 
@@ -314,17 +327,11 @@ future milestone. PNG files conventionally use straight alpha.
 
 ### 13.3 Near-zero alpha handling
 
-When `α` is exactly zero, the observed composite color equals the background
-color, and the foreground color is mathematically unconstrained. A deterministic
-fallback is required to avoid undefined behavior or division by zero.
-
-Common choices include:
-
-- Black `(0, 0, 0)` — simple and neutral.
-- The observed composite color `C` — preserves the visual appearance of the pixel
-  if later composited over a different background.
-
-The benchmark milestone will help determine the most appropriate default.
+When `α < ALPHA_THRESHOLD`, the foreground recovery equation is numerically
+unstable. A deterministic fallback is required to avoid undefined behavior or
+division by zero. This specification mandates black `(0.0, 0.0, 0.0)` as the
+fallback color to ensure reproducible output and to avoid propagating background
+color artifacts into transparent regions.
 
 ### 13.4 Color recovery in shadows and edges
 
@@ -340,7 +347,7 @@ Future benchmarks SHOULD evaluate:
 - Color accuracy against synthetic ground-truth foregrounds.
 - Behavior near `α = 0` and `α = 1`.
 - Impact of the fallback color choice.
-- Impact of the `α_min` threshold.
+- Impact of the `ALPHA_THRESHOLD` value.
 - Sensitivity to noise in the alpha channel.
 
 ### 13.6 References
@@ -359,3 +366,6 @@ Future benchmarks SHOULD evaluate:
 **(Informative)**
 
 - **0.1.0-draft** — Initial specification for Milestone 4.
+- **0.1.1-draft** — Replaced implementation-defined `α_min` with mandatory
+  `ALPHA_THRESHOLD = 0.01`, specified black fallback `(0.0, 0.0, 0.0)`, and
+  clarified strict clamping to [0.0, 1.0] for the recovered foreground color.

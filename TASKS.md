@@ -36,7 +36,7 @@
 - [x] Numerical stability specification
 - [x] Validation strategy
 - [x] Cleanup strategy
-- [ ] Technical review
+- [x] Technical review
 
 ---
 

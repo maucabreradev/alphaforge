@@ -124,13 +124,26 @@ each color channel `c` ∈ {r, g, b}:
 α_c = 1 - (C1_c - C2_c) / (B1_c - B2_c)
 ```
 
-This estimate is valid only when the denominator `B1_c - B2_c` is non-zero.
+A mandatory minimum denominator `EPSILON` is REQUIRED to prevent division by zero
+or by near-zero values that amplify quantization noise:
+
+```
+EPSILON = 1e-6
+```
+
+This estimate is valid only when the absolute denominator satisfies:
+
+```
+|B1_c - B2_c| > EPSILON
+```
 
 For each channel `c`, the alpha estimate `α_c` is defined as:
 
 ```
 α_c = 1 - (C1_c - C2_c) / (B1_c - B2_c)
 ```
+
+provided `|B1_c - B2_c| > EPSILON`.
 
 ### 4.5 Scalar alpha aggregation
 
@@ -174,11 +187,10 @@ algorithm. They MUST be substantially different. Substantially different means
 that at least one color channel satisfies:
 
 ```
-|B1_c - B2_c| > ε
+|B1_c - B2_c| > EPSILON
 ```
 
-where `ε` is a positive implementation-defined tolerance. The value of `ε` MUST
-be documented by the implementation.
+where `EPSILON` is the mandatory minimum denominator defined in Section 4.4.
 
 ### 5.4 Linear RGB input
 
@@ -211,20 +223,23 @@ implementation MUST document any such deviations from the physical model.
 
 ### 6.1 Division by zero
 
-If `|B1_c - B2_c| ≤ ε` for a channel `c`, then the per-channel alpha estimate for
-that channel MUST be excluded from the aggregation, or the implementation MUST
-treat the channel as having no usable signal.
+The mandatory minimum denominator `EPSILON` defined in Section 4.4 MUST be used
+as the threshold for division safety.
 
-If all three channels have `|B1_c - B2_c| ≤ ε`, the implementation MUST report an
-error and MUST NOT produce a reconstructed alpha value.
+If `|B1_c - B2_c| ≤ EPSILON` for a channel `c`, then the per-channel alpha
+estimate for that channel MUST be excluded from the aggregation, or the
+implementation MUST treat the channel as having no usable signal.
+
+If all three channels have `|B1_c - B2_c| ≤ EPSILON`, the implementation MUST
+report an error and MUST NOT produce a reconstructed alpha value.
 
 ### 6.2 Clamping
 
-After aggregation and before output, the alpha value MUST be clamped to the
-range [0, 1]:
+After aggregation and before output, the alpha value MUST be strictly clamped
+to the physical range [0.0, 1.0]:
 
 ```
-α_out = clamp(α_agg, 0, 1)
+α_out = clamp(α_agg, 0.0, 1.0)
 ```
 
 Any clamping operation MUST be documented in the implementation's numerical
@@ -258,7 +273,8 @@ The alpha reconstruction stage MUST accept the following inputs:
    alpha estimates are combined into a scalar alpha value.
 
 The implementation MAY accept additional configuration parameters (e.g.,
-tolerance `ε`, output bit depth) provided that their behavior is documented.
+output bit depth) provided that their behavior is documented. The value of
+`EPSILON` is mandatory and MUST NOT be configurable.
 
 ---
 
@@ -304,7 +320,7 @@ conditions:
 
 1. **Dimension mismatch** — the two input images do not have identical width and
    height.
-2. **Insufficient background difference** — `|B1_c - B2_c| ≤ ε` for all channels.
+2. **Insufficient background difference** — `|B1_c - B2_c| ≤ EPSILON` for all channels.
 3. **Invalid color space** — inputs are not provided in linear RGB and the
    implementation does not perform conversion.
 4. **Out-of-range values** — input color values are outside the expected range
@@ -324,8 +340,8 @@ A conforming implementation MUST:
 - Perform all compositing arithmetic in linear RGB.
 - Apply the equations in Section 4 exactly as specified.
 - Aggregate per-channel alpha estimates deterministically.
-- Clamp the final alpha value to [0, 1].
-- Document the aggregation policy and the tolerance `ε`.
+- Clamp the final alpha value to [0.0, 1.0].
+- Document the aggregation policy and the value of `EPSILON`.
 
 A conforming implementation MUST NOT:
 
@@ -415,3 +431,5 @@ Future benchmarks SHOULD evaluate:
 **(Informative)**
 
 - **0.1.0-draft** — Initial specification for Milestone 4.
+- **0.1.1-draft** — Added mandatory `EPSILON` minimum denominator and clarified
+  strict clamping to [0.0, 1.0] for the alpha output.
