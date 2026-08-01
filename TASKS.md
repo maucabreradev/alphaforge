@@ -14,14 +14,18 @@
 ## Milestone 2
 
 - [x] Image loading
-- [ ] Metadata validation
-- [ ] Dimension validation
+- [x] Metadata validation
+- [x] Dimension validation
+- [x] Validation error hierarchy
+- [x] Validation test suite
 
 ---
 
 ## Milestone 3
 
-- [ ] sRGB ↔ Linear RGB
+- [ ] sRGB → Linear RGB
+- [ ] Linear RGB → sRGB
+- [ ] Color conversion tests
 
 ---
 
