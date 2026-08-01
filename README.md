@@ -19,6 +19,13 @@ For a full overview of the project, architecture, public API, and accepted decis
 - `API.md` — canonical registry of the public API.
 - `ADR.md` — architecture decision records.
 
+For the formal technical specifications of the reconstruction pipeline, see the documents in `docs/specifications/`:
+
+- `alpha-reconstruction.md` — normative alpha reconstruction specification.
+- `foreground-reconstruction.md` — normative foreground color recovery specification.
+- `cleanup.md` — normative cleanup and post-processing specification.
+- `validation.md` — normative input validation specification.
+
 ## Development
 
 This project uses [pnpm](https://pnpm.io), Node.js 20+, and TypeScript.

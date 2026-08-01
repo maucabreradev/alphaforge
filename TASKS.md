@@ -31,11 +31,11 @@
 
 ## Milestone 4 — Technical Specification
 
-- [ ] Alpha reconstruction specification
-- [ ] Foreground reconstruction specification
-- [ ] Numerical stability specification
-- [ ] Validation strategy
-- [ ] Cleanup strategy
+- [x] Alpha reconstruction specification
+- [x] Foreground reconstruction specification
+- [x] Numerical stability specification
+- [x] Validation strategy
+- [x] Cleanup strategy
 - [ ] Technical review
 
 ---
