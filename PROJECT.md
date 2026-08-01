@@ -135,26 +135,26 @@ The initial version of AlphaForge focuses on deterministic alpha reconstruction 
 Pipeline:
 
 AI Render (White Background)
-        │
-        ▼
+│
+▼
 AI Render (Near-Black Background)
-        │
-        ▼
+│
+▼
 Image Validation
-        │
-        ▼
+│
+▼
 Linear RGB Conversion
-        │
-        ▼
+│
+▼
 Mathematical Alpha Reconstruction
-        │
-        ▼
+│
+▼
 Foreground Color Recovery
-        │
-        ▼
+│
+▼
 Optional Cleanup
-        │
-        ▼
+│
+▼
 PNG Export
 
 This workflow eliminates the need for chroma key techniques while preserving anti-aliasing, semi-transparent pixels, shadows and fine edge details.

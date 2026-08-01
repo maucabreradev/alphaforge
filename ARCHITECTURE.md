@@ -517,11 +517,7 @@ await recoverAlpha(options);
 Not:
 
 ```ts
-new InternalPipeline()
-    .createValidator()
-    .createColorConverter()
-    .recover()
-    .cleanup()
+new InternalPipeline().createValidator().createColorConverter().recover().cleanup();
 ```
 
 Simple API.

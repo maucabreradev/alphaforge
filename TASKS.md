@@ -2,12 +2,12 @@
 
 ## Milestone 1
 
-- [ ] Bootstrap project
-- [ ] Configure pnpm
-- [ ] Configure TypeScript
-- [ ] Configure ESLint
-- [ ] Configure Vitest
-- [ ] Configure GitHub Actions
+- [x] Bootstrap project
+- [x] Configure pnpm
+- [x] Configure TypeScript
+- [x] Configure ESLint
+- [x] Configure Vitest
+- [x] Configure GitHub Actions
 
 ---
 
