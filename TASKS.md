@@ -1,6 +1,6 @@
 # AlphaForge Roadmap
 
-## Milestone 1
+## Milestone 1 — Foundation
 
 - [x] Bootstrap project
 - [x] Configure pnpm
@@ -11,7 +11,7 @@
 
 ---
 
-## Milestone 2
+## Milestone 2 — Image I/O
 
 - [x] Image loading
 - [x] Metadata validation
@@ -21,50 +21,69 @@
 
 ---
 
-## Milestone 3
+## Milestone 3 — Color Science
 
-- [ ] sRGB → Linear RGB
-- [ ] Linear RGB → sRGB
-- [ ] Color conversion tests
+- [x] sRGB → Linear RGB
+- [x] Linear RGB → sRGB
+- [x] Color conversion tests
 
 ---
 
-## Milestone 4
+## Milestone 4 — Technical Specification
+
+- [ ] Alpha reconstruction specification
+- [ ] Foreground reconstruction specification
+- [ ] Numerical stability specification
+- [ ] Validation strategy
+- [ ] Cleanup strategy
+- [ ] Technical review
+
+---
+
+## Milestone 5 — Alpha Reconstruction
 
 - [ ] Alpha reconstruction
 
 ---
 
-## Milestone 5
+## Milestone 6 — Foreground Reconstruction
 
 - [ ] Foreground reconstruction
 
 ---
 
-## Milestone 6
+## Milestone 7 — Cleanup
 
-- [ ] Cleanup
+- [ ] Alpha cleanup
+- [ ] Noise removal
+- [ ] Morphological cleanup
 
 ---
 
-## Milestone 7
+## Milestone 8 — PNG Export
 
 - [ ] PNG exporter
 
 ---
 
-## Milestone 8
+## Milestone 9 — CLI
 
-- [ ] CLI
-
----
-
-## Milestone 9
-
-- [ ] Documentation
+- [ ] Command line interface
 
 ---
 
-## Milestone 10
+## Milestone 10 — Documentation
 
-- [ ] v1.0
+- [ ] User documentation
+- [ ] API documentation
+- [ ] Examples
+- [ ] Benchmarks
+
+---
+
+## Milestone 11 — v1.0
+
+- [ ] Release Candidate
+- [ ] Performance validation
+- [ ] Cross-platform validation
+- [ ] v1.0.0

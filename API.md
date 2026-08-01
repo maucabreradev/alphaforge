@@ -42,4 +42,12 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 | `ValidationIssue`          | Public | `src/validation/validation-types.ts`    | `src/validation/index.ts` → `src/index.ts` | A single validation issue discovered by a validator.                     |
 | `ValidationResult`         | Public | `src/validation/validation-types.ts`    | `src/validation/index.ts` → `src/index.ts` | Structured result of validating an image pair.                           |
 
-Anything not listed above is Internal. Internal helpers such as `PixelFormat` and `Severity` are intentionally omitted because they are not re-exported from the package root.
+### Color
+
+| Name              | Status | Source file                    | Re-export location                    | Description                                                |
+| ----------------- | ------ | ------------------------------ | ------------------------------------- | ---------------------------------------------------------- |
+| `srgbToLinear`    | Public | `src/color/color-converter.ts` | `src/color/index.ts` → `src/index.ts` | Convert an RGBA8 image to linear RGB color space.          |
+| `linearToSrgb`    | Public | `src/color/color-converter.ts` | `src/color/index.ts` → `src/index.ts` | Convert a linear RGB image back to RGBA8 sRGB color space. |
+| `LinearImageData` | Public | `src/color/color-types.ts`     | `src/color/index.ts` → `src/index.ts` | Immutable decoded image data in linear RGB color space.    |
+
+Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, and `linearToSrgbChannel` are intentionally omitted because they are not re-exported from the package root.

@@ -4,6 +4,9 @@ export { loadImage } from "./io/index.js";
 export type { ImageData, LoadImageOptions } from "./io/index.js";
 export { ImageLoadError } from "./io/index.js";
 
+export { srgbToLinear, linearToSrgb } from "./color/index.js";
+export type { LinearImageData } from "./color/index.js";
+
 export {
   validateImages,
   assertImagesValid,

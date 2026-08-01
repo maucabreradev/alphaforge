@@ -8,16 +8,17 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 
 ## Index
 
-| Number  | Title                                                        | Status   |
-| ------- | ------------------------------------------------------------ | -------- |
-| ADR-001 | Use TypeScript with strict mode                              | Accepted |
-| ADR-002 | Use pnpm as package manager                                  | Accepted |
-| ADR-003 | Use Vitest as test runner                                    | Accepted |
-| ADR-004 | Use ESLint for static analysis                               | Accepted |
-| ADR-005 | Use Sharp as the image loading backend                       | Accepted |
-| ADR-006 | Use RGBA8 as the canonical internal image representation     | Accepted |
-| ADR-007 | Use Conventional Commits                                     | Accepted |
-| ADR-008 | Use a main/develop/feature branch workflow with squash merge | Accepted |
+| Number  | Title                                                                | Status   |
+| ------- | -------------------------------------------------------------------- | -------- |
+| ADR-001 | Use TypeScript with strict mode                                      | Accepted |
+| ADR-002 | Use pnpm as package manager                                          | Accepted |
+| ADR-003 | Use Vitest as test runner                                            | Accepted |
+| ADR-004 | Use ESLint for static analysis                                       | Accepted |
+| ADR-005 | Use Sharp as the image loading backend                               | Accepted |
+| ADR-006 | Use RGBA8 as the canonical internal image representation             | Accepted |
+| ADR-007 | Use Conventional Commits                                             | Accepted |
+| ADR-008 | Use a main/develop/feature branch workflow with squash merge         | Accepted |
+| ADR-009 | Use Float32Array and LinearImageData for linear RGB color processing | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -79,3 +80,14 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   - Branches are merged into `develop` using squash merge.
   - Releases are prepared by merging `develop` into `main`.
 - **Rationale:** Squash merge keeps history clean, short-lived branches isolate risk, and periodic merges to `main` create clear release boundaries.
+
+## ADR-009: Use Float32Array and LinearImageData for linear RGB color processing
+
+- **Status:** Accepted
+- **Context:** Alpha reconstruction and other future processing stages need to operate in linear RGB color space to preserve mathematical correctness. The IO layer uses RGBA8 (`Uint8Array`) for storage efficiency, but linear RGB values require higher precision and a different data layout.
+- **Decision:**
+  - Use `Float32Array` to store linear RGB color values.
+  - Introduce a dedicated `LinearImageData` type with format `linear-rgba8`.
+  - All color science and reconstruction algorithms operate on `LinearImageData`.
+  - sRGB only exists at the library input and output boundaries.
+- **Rationale:** Floating-point storage preserves the precision needed for gamma-encoded values and future compositing math. A separate type prevents confusion between sRGB and linear data and makes the pipeline's color space contract explicit.
