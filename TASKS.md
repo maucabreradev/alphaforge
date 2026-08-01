@@ -13,7 +13,7 @@
 
 ## Milestone 2
 
-- [ ] Image loading
+- [x] Image loading
 - [ ] Metadata validation
 - [ ] Dimension validation
 
