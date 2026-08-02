@@ -64,4 +64,19 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 | `ReconstructForegroundOptions`  | Public | `src/reconstruction/foreground-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Options for `reconstructForeground`.                                                                       |
 | `ForegroundImageData`           | Public | `src/reconstruction/foreground-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Three-channel linear RGB foreground image in `[0, 1]`.                                                     |
 
+### Cleanup
+
+| Name                        | Status | Source file                     | Re-export location                      | Description                                                       |
+| --------------------------- | ------ | ------------------------------- | --------------------------------------- | ----------------------------------------------------------------- |
+| `cleanup`                   | Public | `src/cleanup/cleanup.ts`        | `src/cleanup/index.ts` → `src/index.ts` | Deterministic cleanup pipeline for alpha and optional foreground. |
+| `CleanupError`              | Public | `src/cleanup/cleanup-errors.ts` | `src/cleanup/index.ts` → `src/index.ts` | Error thrown when cleanup fails or receives invalid input.        |
+| `CleanupOptions`            | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Options for `cleanup`.                                            |
+| `CleanupResult`             | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Result of `cleanup`.                                              |
+| `AlphaThresholdOptions`     | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for alpha thresholding.                             |
+| `NoiseRemovalOptions`       | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for noise removal.                                  |
+| `MorphologyOptions`         | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for morphological cleanup.                          |
+| `StructuringElementOptions` | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for a structuring element.                          |
+| `StructuringElementShape`   | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Structuring element shape: `square`, `disk`, or `cross`.          |
+| `Connectivity`              | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Connectivity for noise removal: `4` or `8`.                       |
+
 Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.

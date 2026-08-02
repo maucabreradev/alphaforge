@@ -7,6 +7,8 @@ import {
   AlphaReconstructionError,
   reconstructForeground,
   ForegroundReconstructionError,
+  cleanup,
+  CleanupError,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -27,5 +29,10 @@ describe("alphaforge", () => {
   it("exports foreground reconstruction", () => {
     expect(typeof reconstructForeground).toBe("function");
     expect(typeof ForegroundReconstructionError).toBe("function");
+  });
+
+  it("exports cleanup", () => {
+    expect(typeof cleanup).toBe("function");
+    expect(typeof CleanupError).toBe("function");
   });
 });

@@ -30,3 +30,16 @@ export type {
 export { reconstructForeground } from "./reconstruction/index.js";
 export { ForegroundReconstructionError } from "./reconstruction/index.js";
 export type { ReconstructForegroundOptions, ForegroundImageData } from "./reconstruction/index.js";
+
+export { cleanup } from "./cleanup/index.js";
+export { CleanupError } from "./cleanup/index.js";
+export type {
+  CleanupOptions,
+  CleanupResult,
+  AlphaThresholdOptions,
+  NoiseRemovalOptions,
+  MorphologyOptions,
+  StructuringElementOptions,
+  StructuringElementShape,
+  Connectivity,
+} from "./cleanup/index.js";

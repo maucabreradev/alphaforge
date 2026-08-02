@@ -52,11 +52,14 @@
 
 ---
 
-## Milestone 7 — Cleanup
+## Milestone 7 — Cleanup Pipeline
 
-- [ ] Alpha cleanup
-- [ ] Noise removal
-- [ ] Morphological cleanup
+- [x] Cleanup pipeline architecture
+- [x] Alpha thresholding
+- [x] Noise removal
+- [x] Morphological cleanup
+- [x] Property-based testing
+- [x] Cleanup integration tests
 
 ---
 
