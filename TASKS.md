@@ -42,7 +42,7 @@
 
 ## Milestone 5 — Alpha Reconstruction
 
-- [ ] Alpha reconstruction
+- [x] Alpha reconstruction
 
 ---
 

@@ -18,3 +18,11 @@ export {
 } from "./validation/index.js";
 
 export type { ValidationIssue, ValidationResult } from "./validation/index.js";
+
+export { reconstructAlpha } from "./reconstruction/index.js";
+export { AlphaReconstructionError } from "./reconstruction/index.js";
+export type {
+  ReconstructAlphaOptions,
+  AlphaChannelData,
+  ReconstructionInput,
+} from "./reconstruction/index.js";

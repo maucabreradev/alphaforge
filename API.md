@@ -50,4 +50,14 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 | `linearToSrgb`    | Public | `src/color/color-converter.ts` | `src/color/index.ts` → `src/index.ts` | Convert a linear RGB image back to RGBA8 sRGB color space. |
 | `LinearImageData` | Public | `src/color/color-types.ts`     | `src/color/index.ts` → `src/index.ts` | Immutable decoded image data in linear RGB color space.    |
 
-Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, and `linearToSrgbChannel` are intentionally omitted because they are not re-exported from the package root.
+### Reconstruction
+
+| Name                       | Status | Source file                                  | Re-export location                             | Description                                                          |
+| -------------------------- | ------ | -------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
+| `reconstructAlpha`         | Public | `src/reconstruction/alpha-reconstruction.ts` | `src/reconstruction/index.ts` → `src/index.ts` | Reconstruct a scalar alpha channel from two linear RGB observations. |
+| `AlphaReconstructionError` | Public | `src/reconstruction/alpha-errors.ts`         | `src/reconstruction/index.ts` → `src/index.ts` | Error thrown when alpha reconstruction fails.                        |
+| `ReconstructionInput`      | Public | `src/reconstruction/reconstruction-types.ts` | `src/reconstruction/index.ts` → `src/index.ts` | A linear observation and its known background.                       |
+| `ReconstructAlphaOptions`  | Public | `src/reconstruction/alpha-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Options for `reconstructAlpha`.                                      |
+| `AlphaChannelData`         | Public | `src/reconstruction/alpha-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Single-channel alpha image in `[0, 1]`.                              |
+
+Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.

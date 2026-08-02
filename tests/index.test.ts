@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { VERSION, srgbToLinear, linearToSrgb } from "../src/index.js";
+import {
+  VERSION,
+  srgbToLinear,
+  linearToSrgb,
+  reconstructAlpha,
+  AlphaReconstructionError,
+} from "../src/index.js";
 
 describe("alphaforge", () => {
   it("exports a version constant", () => {
@@ -9,5 +15,10 @@ describe("alphaforge", () => {
   it("exports color conversion functions", () => {
     expect(typeof srgbToLinear).toBe("function");
     expect(typeof linearToSrgb).toBe("function");
+  });
+
+  it("exports alpha reconstruction", () => {
+    expect(typeof reconstructAlpha).toBe("function");
+    expect(typeof AlphaReconstructionError).toBe("function");
   });
 });
