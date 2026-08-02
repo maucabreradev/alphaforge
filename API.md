@@ -52,12 +52,16 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 
 ### Reconstruction
 
-| Name                       | Status | Source file                                  | Re-export location                             | Description                                                          |
-| -------------------------- | ------ | -------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
-| `reconstructAlpha`         | Public | `src/reconstruction/alpha-reconstruction.ts` | `src/reconstruction/index.ts` → `src/index.ts` | Reconstruct a scalar alpha channel from two linear RGB observations. |
-| `AlphaReconstructionError` | Public | `src/reconstruction/alpha-errors.ts`         | `src/reconstruction/index.ts` → `src/index.ts` | Error thrown when alpha reconstruction fails.                        |
-| `ReconstructionInput`      | Public | `src/reconstruction/reconstruction-types.ts` | `src/reconstruction/index.ts` → `src/index.ts` | A linear observation and its known background.                       |
-| `ReconstructAlphaOptions`  | Public | `src/reconstruction/alpha-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Options for `reconstructAlpha`.                                      |
-| `AlphaChannelData`         | Public | `src/reconstruction/alpha-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Single-channel alpha image in `[0, 1]`.                              |
+| Name                            | Status | Source file                                       | Re-export location                             | Description                                                                                                |
+| ------------------------------- | ------ | ------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `reconstructAlpha`              | Public | `src/reconstruction/alpha-reconstruction.ts`      | `src/reconstruction/index.ts` → `src/index.ts` | Reconstruct a scalar alpha channel from two linear RGB observations.                                       |
+| `AlphaReconstructionError`      | Public | `src/reconstruction/alpha-errors.ts`              | `src/reconstruction/index.ts` → `src/index.ts` | Error thrown when alpha reconstruction fails.                                                              |
+| `ReconstructionInput`           | Public | `src/reconstruction/reconstruction-types.ts`      | `src/reconstruction/index.ts` → `src/index.ts` | A linear observation and its known background.                                                             |
+| `ReconstructAlphaOptions`       | Public | `src/reconstruction/alpha-types.ts`               | `src/reconstruction/index.ts` → `src/index.ts` | Options for `reconstructAlpha`.                                                                            |
+| `AlphaChannelData`              | Public | `src/reconstruction/alpha-types.ts`               | `src/reconstruction/index.ts` → `src/index.ts` | Single-channel alpha image in `[0, 1]`.                                                                    |
+| `reconstructForeground`         | Public | `src/reconstruction/foreground-reconstruction.ts` | `src/reconstruction/index.ts` → `src/index.ts` | Reconstruct the original foreground color from a linear RGB observation and a reconstructed alpha channel. |
+| `ForegroundReconstructionError` | Public | `src/reconstruction/foreground-errors.ts`         | `src/reconstruction/index.ts` → `src/index.ts` | Error thrown when foreground reconstruction fails.                                                         |
+| `ReconstructForegroundOptions`  | Public | `src/reconstruction/foreground-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Options for `reconstructForeground`.                                                                       |
+| `ForegroundImageData`           | Public | `src/reconstruction/foreground-types.ts`          | `src/reconstruction/index.ts` → `src/index.ts` | Three-channel linear RGB foreground image in `[0, 1]`.                                                     |
 
 Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.

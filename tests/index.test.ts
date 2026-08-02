@@ -5,6 +5,8 @@ import {
   linearToSrgb,
   reconstructAlpha,
   AlphaReconstructionError,
+  reconstructForeground,
+  ForegroundReconstructionError,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -20,5 +22,10 @@ describe("alphaforge", () => {
   it("exports alpha reconstruction", () => {
     expect(typeof reconstructAlpha).toBe("function");
     expect(typeof AlphaReconstructionError).toBe("function");
+  });
+
+  it("exports foreground reconstruction", () => {
+    expect(typeof reconstructForeground).toBe("function");
+    expect(typeof ForegroundReconstructionError).toBe("function");
   });
 });

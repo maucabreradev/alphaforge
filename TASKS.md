@@ -48,7 +48,7 @@
 
 ## Milestone 6 — Foreground Reconstruction
 
-- [ ] Foreground reconstruction
+- [x] Foreground reconstruction
 
 ---
 

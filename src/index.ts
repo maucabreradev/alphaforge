@@ -26,3 +26,7 @@ export type {
   AlphaChannelData,
   ReconstructionInput,
 } from "./reconstruction/index.js";
+
+export { reconstructForeground } from "./reconstruction/index.js";
+export { ForegroundReconstructionError } from "./reconstruction/index.js";
+export type { ReconstructForegroundOptions, ForegroundImageData } from "./reconstruction/index.js";
