@@ -1,10 +1,19 @@
 {
   "name": "alphaforge",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "description": "Deterministic post-processing for AI-generated production assets",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md"],
+  "sideEffects": false,
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
@@ -13,7 +22,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prepublishOnly": "pnpm run build && pnpm run typecheck && pnpm run test"
   },
   "keywords": [
     "alpha",
@@ -21,13 +31,28 @@
     "image-processing",
     "ai",
     "production",
-    "deterministic"
+    "deterministic",
+    "png",
+    "matte"
   ],
-  "author": "AlphaForge Contributors",
+  "author": {
+    "name": "Mauricio Cabrera",
+    "email": "hello@maucabrera.dev",
+    "url": "https://maucabrera.dev"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maucabreradev/alphaforge.git"
+  },
+  "homepage": "https://github.com/maucabreradev/alphaforge#readme",
+  "bugs": {
+    "url": "https://github.com/maucabreradev/alphaforge/issues"
+  },
   "engines": {
     "node": ">=20"
   },
+  "packageManager": "pnpm@9.0.0",
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/node": "^22.13.0",
