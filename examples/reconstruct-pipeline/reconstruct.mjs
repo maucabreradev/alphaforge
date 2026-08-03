@@ -290,8 +290,10 @@ async function main() {
 
   console.log("Reconstructing foreground...");
   let foreground = reconstructForeground({
-    observation: linearA,
-    background: backgroundA,
+    inputs: [
+      { observation: linearA, background: backgroundA },
+      { observation: linearB, background: backgroundB },
+    ],
     alpha,
   });
 

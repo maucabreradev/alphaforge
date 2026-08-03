@@ -81,6 +81,28 @@
 
 ---
 
+## Milestone 8.5.1 — Core Mathematical Hardening
+
+- [x] Order-invariance audit
+- [x] Foreground reconstruction order-invariance fix
+- [x] Regression tests for observation swapping
+- [x] Documentation update for dual-observation reconstruction
+
+---
+
+## Milestone 8.6 — Core Stabilization
+
+- [ ] Complete architecture audit
+- [ ] Mathematical consistency review
+- [ ] API review
+- [ ] Error hierarchy review
+- [ ] Public API freeze
+- [ ] Optional deterministic background analysis
+- [ ] Optional background inference pipeline integration
+- [ ] Background detection tests and documentation
+
+---
+
 ## Milestone 9 — CLI
 
 - [ ] Command line interface

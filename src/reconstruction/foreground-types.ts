@@ -1,5 +1,5 @@
-import type { LinearImageData } from "../color/index.js";
 import type { AlphaChannelData } from "./alpha-types.js";
+import type { ReconstructionInput } from "./reconstruction-types.js";
 
 /**
  * A reconstructed foreground image in linear RGB color space.
@@ -18,9 +18,22 @@ export interface ForegroundImageData {
 
 /**
  * Options for {@link reconstructForeground}.
+ *
+ * Both observations and their corresponding backgrounds are required. The
+ * function treats them as equal inputs: it recovers a foreground estimate from
+ * each observation and averages the two results. This guarantees that the final
+ * foreground does not depend on observation order.
  */
 export interface ReconstructForegroundOptions {
-  readonly observation: LinearImageData;
-  readonly background: readonly [number, number, number];
+  /**
+   * Two aligned linear RGB observations and their known backgrounds.
+   *
+   * The order of the two inputs does not affect the result.
+   */
+  readonly inputs: readonly [ReconstructionInput, ReconstructionInput];
+
+  /**
+   * Reconstructed scalar alpha channel produced by {@link reconstructAlpha}.
+   */
   readonly alpha: AlphaChannelData;
 }

@@ -56,8 +56,10 @@ describe("exportPng integration with reconstruction pipeline", () => {
       input2: { observation: observation2, background: BLACK_BACKGROUND },
     });
     const foreground = reconstructForeground({
-      observation: observation1,
-      background: WHITE_BACKGROUND,
+      inputs: [
+        { observation: observation1, background: WHITE_BACKGROUND },
+        { observation: observation2, background: BLACK_BACKGROUND },
+      ],
       alpha,
     });
 
@@ -114,8 +116,10 @@ describe("exportPng integration with reconstruction pipeline", () => {
       input2: { observation: observation2, background: BLACK_BACKGROUND },
     });
     const foreground = reconstructForeground({
-      observation: observation1,
-      background: WHITE_BACKGROUND,
+      inputs: [
+        { observation: observation1, background: WHITE_BACKGROUND },
+        { observation: observation2, background: BLACK_BACKGROUND },
+      ],
       alpha,
     });
     const cleaned = cleanup({

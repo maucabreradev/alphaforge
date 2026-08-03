@@ -33,35 +33,70 @@ function createAlphaChannelData(options: {
   };
 }
 
-function makeOptions(
-  observation: LinearImageData,
-  background: readonly [number, number, number],
-  alpha: AlphaChannelData,
-): {
-  observation: LinearImageData;
-  background: readonly [number, number, number];
+function makeDualOptions(options: {
+  width: number;
+  height: number;
+  foreground: (pixel: number) => readonly [number, number, number];
+  alpha: (pixel: number) => number;
+  backgroundA: readonly [number, number, number];
+  backgroundB: readonly [number, number, number];
+  alphaData?: Float32Array;
+}): {
+  inputs: readonly [
+    {
+      readonly observation: LinearImageData;
+      readonly background: readonly [number, number, number];
+    },
+    {
+      readonly observation: LinearImageData;
+      readonly background: readonly [number, number, number];
+    },
+  ];
   alpha: AlphaChannelData;
 } {
-  return { observation, background, alpha };
+  const { width, height, foreground, alpha, backgroundA, backgroundB } = options;
+  const observationA = composeObservation({
+    width,
+    height,
+    foreground,
+    alpha,
+    background: backgroundA,
+  });
+  const observationB = composeObservation({
+    width,
+    height,
+    foreground,
+    alpha,
+    background: backgroundB,
+  });
+
+  const pixelCount = width * height;
+  const alphaData =
+    options.alphaData ?? new Float32Array(Array.from({ length: pixelCount }, (_, i) => alpha(i)));
+
+  return {
+    inputs: [
+      { observation: observationA, background: backgroundA },
+      { observation: observationB, background: backgroundB },
+    ],
+    alpha: createAlphaChannelData({ width, height, data: alphaData }),
+  };
 }
 
 describe("reconstructForeground", () => {
   it("recovers fully opaque pixels as the original foreground color", () => {
     const foreground: readonly [number, number, number] = [0.8, 0.3, 0.6];
-    const observation = composeObservation({
-      width: 1,
-      height: 1,
-      foreground: constantForeground(foreground),
-      alpha: constantAlpha(1),
-      background: WHITE_BACKGROUND,
-    });
-    const alpha = createAlphaChannelData({
-      width: 1,
-      height: 1,
-      data: new Float32Array([1]),
-    });
 
-    const result = reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha));
+    const result = reconstructForeground(
+      makeDualOptions({
+        width: 1,
+        height: 1,
+        foreground: constantForeground(foreground),
+        alpha: constantAlpha(1),
+        backgroundA: WHITE_BACKGROUND,
+        backgroundB: BLACK_BACKGROUND,
+      }),
+    );
 
     expect(result.data[0]).toBeCloseTo(foreground[0], 6);
     expect(result.data[1]).toBeCloseTo(foreground[1], 6);
@@ -70,20 +105,17 @@ describe("reconstructForeground", () => {
 
   it("returns black fallback for fully transparent pixels", () => {
     const foreground: readonly [number, number, number] = [0.8, 0.3, 0.6];
-    const observation = composeObservation({
-      width: 1,
-      height: 1,
-      foreground: constantForeground(foreground),
-      alpha: constantAlpha(0),
-      background: WHITE_BACKGROUND,
-    });
-    const alpha = createAlphaChannelData({
-      width: 1,
-      height: 1,
-      data: new Float32Array([0]),
-    });
 
-    const result = reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha));
+    const result = reconstructForeground(
+      makeDualOptions({
+        width: 1,
+        height: 1,
+        foreground: constantForeground(foreground),
+        alpha: constantAlpha(0),
+        backgroundA: WHITE_BACKGROUND,
+        backgroundB: BLACK_BACKGROUND,
+      }),
+    );
 
     expect(result.data[0]).toBe(0);
     expect(result.data[1]).toBe(0);
@@ -92,23 +124,19 @@ describe("reconstructForeground", () => {
 
   it("recovers semi-transparent pixels", () => {
     const foreground: readonly [number, number, number] = [0.4, 0.6, 0.8];
-    const background: readonly [number, number, number] = [1, 0, 0.2];
+    const backgroundA: readonly [number, number, number] = [1, 0, 0.2];
     const alphaValue = 0.5;
 
-    const observation = composeObservation({
-      width: 1,
-      height: 1,
-      foreground: constantForeground(foreground),
-      alpha: constantAlpha(alphaValue),
-      background,
-    });
-    const alpha = createAlphaChannelData({
-      width: 1,
-      height: 1,
-      data: new Float32Array([alphaValue]),
-    });
-
-    const result = reconstructForeground(makeOptions(observation, background, alpha));
+    const result = reconstructForeground(
+      makeDualOptions({
+        width: 1,
+        height: 1,
+        foreground: constantForeground(foreground),
+        alpha: constantAlpha(alphaValue),
+        backgroundA,
+        backgroundB: BLACK_BACKGROUND,
+      }),
+    );
 
     expect(result.data[0]).toBeCloseTo(foreground[0], 6);
     expect(result.data[1]).toBeCloseTo(foreground[1], 6);
@@ -126,20 +154,16 @@ describe("reconstructForeground", () => {
     ];
     const alphaValue = 0.6;
 
-    const observation = composeObservation({
-      width,
-      height,
-      foreground: (pixel) => foregrounds[pixel],
-      alpha: constantAlpha(alphaValue),
-      background: WHITE_BACKGROUND,
-    });
-    const alpha = createAlphaChannelData({
-      width,
-      height,
-      data: new Float32Array(width * height).fill(alphaValue),
-    });
-
-    const result = reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha));
+    const result = reconstructForeground(
+      makeDualOptions({
+        width,
+        height,
+        foreground: (pixel) => foregrounds[pixel],
+        alpha: constantAlpha(alphaValue),
+        backgroundA: WHITE_BACKGROUND,
+        backgroundB: BLACK_BACKGROUND,
+      }),
+    );
 
     for (let i = 0; i < foregrounds.length; i++) {
       expect(result.data[i * 3]).toBeCloseTo(foregrounds[i][0], 6);
@@ -150,48 +174,65 @@ describe("reconstructForeground", () => {
 
   it("recovers foreground against arbitrary background colors", () => {
     const foreground: readonly [number, number, number] = [0.1, 0.9, 0.5];
-    const background: readonly [number, number, number] = [0.2, 0.3, 0.4];
+    const backgroundA: readonly [number, number, number] = [0.2, 0.3, 0.4];
+    const backgroundB: readonly [number, number, number] = [0.9, 0.1, 0.7];
     const alphaValue = 0.75;
 
-    const observation = composeObservation({
-      width: 1,
-      height: 1,
-      foreground: constantForeground(foreground),
-      alpha: constantAlpha(alphaValue),
-      background,
-    });
-    const alpha = createAlphaChannelData({
-      width: 1,
-      height: 1,
-      data: new Float32Array([alphaValue]),
-    });
-
-    const result = reconstructForeground(makeOptions(observation, background, alpha));
+    const result = reconstructForeground(
+      makeDualOptions({
+        width: 1,
+        height: 1,
+        foreground: constantForeground(foreground),
+        alpha: constantAlpha(alphaValue),
+        backgroundA,
+        backgroundB,
+      }),
+    );
 
     expect(result.data[0]).toBeCloseTo(foreground[0], 6);
     expect(result.data[1]).toBeCloseTo(foreground[1], 6);
     expect(result.data[2]).toBeCloseTo(foreground[2], 6);
   });
 
-  it("uses black fallback for alpha below ALPHA_THRESHOLD", () => {
-    const foreground: readonly [number, number, number] = [0.2, 0.4, 0.6];
-    const background: readonly [number, number, number] = [0.5, 0.5, 0.5];
-    const alphaValue = 0.005;
+  it("is invariant to observation order", () => {
+    const foreground: readonly [number, number, number] = [0.3, 0.6, 0.9];
+    const backgroundA: readonly [number, number, number] = [1, 0.1, 0.2];
+    const backgroundB: readonly [number, number, number] = [0.1, 0.2, 1];
+    const alphaValue = 0.4;
 
-    const observation = composeObservation({
-      width: 1,
-      height: 1,
+    const options = makeDualOptions({
+      width: 4,
+      height: 4,
       foreground: constantForeground(foreground),
       alpha: constantAlpha(alphaValue),
-      background,
-    });
-    const alpha = createAlphaChannelData({
-      width: 1,
-      height: 1,
-      data: new Float32Array([alphaValue]),
+      backgroundA,
+      backgroundB,
     });
 
-    const result = reconstructForeground(makeOptions(observation, background, alpha));
+    const resultA = reconstructForeground(options);
+    const resultB = reconstructForeground({
+      inputs: [options.inputs[1], options.inputs[0]],
+      alpha: options.alpha,
+    });
+
+    expect(resultA.data).toEqual(resultB.data);
+  });
+
+  it("uses black fallback for alpha below ALPHA_THRESHOLD", () => {
+    const foreground: readonly [number, number, number] = [0.2, 0.4, 0.6];
+    const backgroundA: readonly [number, number, number] = [0.5, 0.5, 0.5];
+    const alphaValue = 0.005;
+
+    const result = reconstructForeground(
+      makeDualOptions({
+        width: 1,
+        height: 1,
+        foreground: constantForeground(foreground),
+        alpha: constantAlpha(alphaValue),
+        backgroundA,
+        backgroundB: BLACK_BACKGROUND,
+      }),
+    );
 
     expect(result.data[0]).toBe(0);
     expect(result.data[1]).toBe(0);
@@ -200,23 +241,19 @@ describe("reconstructForeground", () => {
 
   it("applies the recovery equation for alpha just above ALPHA_THRESHOLD", () => {
     const foreground: readonly [number, number, number] = [0.2, 0.4, 0.6];
-    const background: readonly [number, number, number] = [0.5, 0.5, 0.5];
+    const backgroundA: readonly [number, number, number] = [0.5, 0.5, 0.5];
     const alphaValue = 0.02;
 
-    const observation = composeObservation({
-      width: 1,
-      height: 1,
-      foreground: constantForeground(foreground),
-      alpha: constantAlpha(alphaValue),
-      background,
-    });
-    const alpha = createAlphaChannelData({
-      width: 1,
-      height: 1,
-      data: new Float32Array([alphaValue]),
-    });
-
-    const result = reconstructForeground(makeOptions(observation, background, alpha));
+    const result = reconstructForeground(
+      makeDualOptions({
+        width: 1,
+        height: 1,
+        foreground: constantForeground(foreground),
+        alpha: constantAlpha(alphaValue),
+        backgroundA,
+        backgroundB: BLACK_BACKGROUND,
+      }),
+    );
 
     expect(result.data[0]).toBeCloseTo(foreground[0], 5);
     expect(result.data[1]).toBeCloseTo(foreground[1], 5);
@@ -241,8 +278,20 @@ describe("reconstructForeground", () => {
       data: new Float32Array([0, 0, 0, 1]),
     });
 
-    const highResult = reconstructForeground(makeOptions(highObservation, BLACK_BACKGROUND, alpha));
-    const lowResult = reconstructForeground(makeOptions(lowObservation, WHITE_BACKGROUND, alpha));
+    const highResult = reconstructForeground({
+      inputs: [
+        { observation: highObservation, background: BLACK_BACKGROUND },
+        { observation: highObservation, background: BLACK_BACKGROUND },
+      ],
+      alpha,
+    });
+    const lowResult = reconstructForeground({
+      inputs: [
+        { observation: lowObservation, background: WHITE_BACKGROUND },
+        { observation: lowObservation, background: WHITE_BACKGROUND },
+      ],
+      alpha,
+    });
 
     expect(highResult.data[0]).toBe(1);
     expect(highResult.data[1]).toBe(1);
@@ -255,23 +304,18 @@ describe("reconstructForeground", () => {
 
   it("produces deterministic output for identical inputs", () => {
     const foreground: readonly [number, number, number] = [0.3, 0.6, 0.9];
-    const background: readonly [number, number, number] = [0.1, 0.8, 0.7];
+    const backgroundA: readonly [number, number, number] = [0.1, 0.8, 0.7];
     const alphaValue = 0.4;
 
-    const observation = composeObservation({
+    const options = makeDualOptions({
       width: 4,
       height: 4,
       foreground: constantForeground(foreground),
       alpha: constantAlpha(alphaValue),
-      background,
-    });
-    const alpha = createAlphaChannelData({
-      width: 4,
-      height: 4,
-      data: new Float32Array(16).fill(alphaValue),
+      backgroundA,
+      backgroundB: BLACK_BACKGROUND,
     });
 
-    const options = makeOptions(observation, background, alpha);
     const resultA = reconstructForeground(options);
     const resultB = reconstructForeground(options);
 
@@ -281,7 +325,7 @@ describe("reconstructForeground", () => {
     expect(resultA.channels).toBe(3);
   });
 
-  it("throws when observation and alpha dimensions do not match", () => {
+  it("throws when observations and alpha dimensions do not match", () => {
     const observation = composeObservation({
       width: 2,
       height: 2,
@@ -295,12 +339,18 @@ describe("reconstructForeground", () => {
       data: new Float32Array(6),
     });
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
-  it("throws when observation is not in linear-rgba8 format", () => {
+  it("throws when an observation is not in linear-rgba8 format", () => {
     const observation = createLinearImageData({
       width: 1,
       height: 1,
@@ -317,12 +367,18 @@ describe("reconstructForeground", () => {
       format: "rgba8" as const,
     } as unknown as LinearImageData;
 
-    expect(() => reconstructForeground(makeOptions(malformed, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation: malformed, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
-  it("throws when observation has the wrong number of channels", () => {
+  it("throws when an observation has the wrong number of channels", () => {
     const observation = createLinearImageData({
       width: 1,
       height: 1,
@@ -340,12 +396,18 @@ describe("reconstructForeground", () => {
       data: new Float32Array(3),
     } as unknown as LinearImageData;
 
-    expect(() => reconstructForeground(makeOptions(malformed, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation: malformed, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
-  it("throws when observation buffer size does not match dimensions", () => {
+  it("throws when an observation buffer size does not match dimensions", () => {
     const observation = createLinearImageData({
       width: 2,
       height: 2,
@@ -357,9 +419,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array(4),
     });
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when alpha format is not alpha", () => {
@@ -376,9 +444,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array([1]),
     } as unknown as AlphaChannelData;
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when alpha channel count is not 1", () => {
@@ -392,12 +466,18 @@ describe("reconstructForeground", () => {
       height: 1,
       channels: 3,
       format: "alpha" as const,
-      data: new Float32Array(3),
+      data: new Float32Array([0, 0, 0]),
     } as unknown as AlphaChannelData;
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when alpha buffer size does not match dimensions", () => {
@@ -414,9 +494,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array(3),
     } as AlphaChannelData;
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when alpha values are outside [0, 1]", () => {
@@ -431,9 +517,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array([1.5]),
     });
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when alpha values are not finite", () => {
@@ -448,9 +540,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array([Number.NaN]),
     });
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when observation values are outside [0, 1]", () => {
@@ -465,9 +563,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array([1]),
     });
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when observation values are not finite", () => {
@@ -482,9 +586,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array([1]),
     });
 
-    expect(() => reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: WHITE_BACKGROUND },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when background values are outside [0, 1]", () => {
@@ -499,9 +609,15 @@ describe("reconstructForeground", () => {
       data: new Float32Array([1]),
     });
 
-    expect(() => reconstructForeground(makeOptions(observation, [-0.1, 0, 0], alpha))).toThrow(
-      ForegroundReconstructionError,
-    );
+    expect(() =>
+      reconstructForeground({
+        inputs: [
+          { observation, background: [-0.1, 0, 0] },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
+    ).toThrow(ForegroundReconstructionError);
   });
 
   it("throws when background values are not finite", () => {
@@ -517,30 +633,34 @@ describe("reconstructForeground", () => {
     });
 
     expect(() =>
-      reconstructForeground(makeOptions(observation, [Number.NaN, 0, 0], alpha)),
+      reconstructForeground({
+        inputs: [
+          { observation, background: [Number.NaN, 0, 0] },
+          { observation, background: BLACK_BACKGROUND },
+        ],
+        alpha,
+      }),
     ).toThrow(ForegroundReconstructionError);
   });
 
-  it("does not mutate the input observation", () => {
-    const observation = composeObservation({
+  it("does not mutate the input observations or alpha", () => {
+    const options = makeDualOptions({
       width: 1,
       height: 1,
       foreground: constantForeground([0.2, 0.4, 0.6]),
       alpha: constantAlpha(0.5),
-      background: WHITE_BACKGROUND,
-    });
-    const alpha = createAlphaChannelData({
-      width: 1,
-      height: 1,
-      data: new Float32Array([0.5]),
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
     });
 
-    const originalObservation = new Float32Array(observation.data);
-    const originalAlpha = new Float32Array(alpha.data);
+    const originalObservationA = new Float32Array(options.inputs[0].observation.data);
+    const originalObservationB = new Float32Array(options.inputs[1].observation.data);
+    const originalAlpha = new Float32Array(options.alpha.data);
 
-    reconstructForeground(makeOptions(observation, WHITE_BACKGROUND, alpha));
+    reconstructForeground(options);
 
-    expect(observation.data).toEqual(originalObservation);
-    expect(alpha.data).toEqual(originalAlpha);
+    expect(options.inputs[0].observation.data).toEqual(originalObservationA);
+    expect(options.inputs[1].observation.data).toEqual(originalObservationB);
+    expect(options.alpha.data).toEqual(originalAlpha);
   });
 });

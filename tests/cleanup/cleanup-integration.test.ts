@@ -43,8 +43,10 @@ describe("cleanup integration with reconstruction pipeline", () => {
 
     const reconstructedAlpha = reconstructAlphaFromObservations(observation1, observation2);
     const reconstructedForeground = reconstructForeground({
-      observation: observation1,
-      background: WHITE_BACKGROUND,
+      inputs: [
+        { observation: observation1, background: WHITE_BACKGROUND },
+        { observation: observation2, background: BLACK_BACKGROUND },
+      ],
       alpha: reconstructedAlpha,
     });
 
@@ -89,8 +91,10 @@ describe("cleanup integration with reconstruction pipeline", () => {
     const run = () => {
       const reconstructedAlpha = reconstructAlphaFromObservations(observation1, observation2);
       const reconstructedForeground = reconstructForeground({
-        observation: observation1,
-        background: WHITE_BACKGROUND,
+        inputs: [
+          { observation: observation1, background: WHITE_BACKGROUND },
+          { observation: observation2, background: BLACK_BACKGROUND },
+        ],
         alpha: reconstructedAlpha,
       });
       return cleanup({
@@ -128,8 +132,10 @@ describe("cleanup integration with reconstruction pipeline", () => {
 
     const reconstructedAlpha = reconstructAlphaFromObservations(observation1, observation2);
     const reconstructedForeground = reconstructForeground({
-      observation: observation1,
-      background: WHITE_BACKGROUND,
+      inputs: [
+        { observation: observation1, background: WHITE_BACKGROUND },
+        { observation: observation2, background: BLACK_BACKGROUND },
+      ],
       alpha: reconstructedAlpha,
     });
 
@@ -172,8 +178,10 @@ describe("cleanup integration with reconstruction pipeline", () => {
 
     const reconstructedAlpha = reconstructAlphaFromObservations(observation1, observation2);
     const reconstructedForeground = reconstructForeground({
-      observation: observation1,
-      background: WHITE_BACKGROUND,
+      inputs: [
+        { observation: observation1, background: WHITE_BACKGROUND },
+        { observation: observation2, background: BLACK_BACKGROUND },
+      ],
       alpha: reconstructedAlpha,
     });
     cleanup({
@@ -237,8 +245,10 @@ describe("cleanup integration with reconstruction pipeline", () => {
 
     const reconstructedAlpha = reconstructAlphaFromObservations(observation1, observation2);
     const reconstructedForeground = reconstructForeground({
-      observation: observation1,
-      background: WHITE_BACKGROUND,
+      inputs: [
+        { observation: observation1, background: WHITE_BACKGROUND },
+        { observation: observation2, background: BLACK_BACKGROUND },
+      ],
       alpha: reconstructedAlpha,
     });
 

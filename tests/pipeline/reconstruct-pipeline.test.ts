@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { reconstructPipeline, PipelineError } from "../../src/pipeline/index.js";
 import { srgbToLinear } from "../../src/color/index.js";
 import { loadImage } from "../../src/io/index.js";
+import { exportPng } from "../../src/export/index.js";
 
 const WHITE_BACKGROUND: readonly [number, number, number] = [1, 1, 1];
 const BLACK_BACKGROUND: readonly [number, number, number] = [0, 0, 0];
@@ -274,5 +275,51 @@ describe("reconstructPipeline", () => {
 
     expect(loadedA.data).toEqual(originalA);
     expect(loadedB.data).toEqual(originalB);
+  });
+
+  it("is invariant to swapping observations and backgrounds", async () => {
+    const width = 16;
+    const height = 16;
+    const referenceRgba = buildReferenceRgba(width, height);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "swap-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "swap-black.png"),
+    });
+
+    const resultA = await reconstructPipeline({
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+    });
+
+    const resultB = await reconstructPipeline({
+      observationAPath: blackPath,
+      observationBPath: whitePath,
+      backgroundA: BLACK_BACKGROUND,
+      backgroundB: WHITE_BACKGROUND,
+    });
+
+    expect(resultA.alpha.data).toEqual(resultB.alpha.data);
+    expect(resultA.foreground.data).toEqual(resultB.foreground.data);
+
+    const exportPathA = join(tempDir, "swap-result-a.png");
+    const exportPathB = join(tempDir, "swap-result-b.png");
+
+    await exportPng({ foreground: resultA.foreground, alpha: resultA.alpha, path: exportPathA });
+    await exportPng({ foreground: resultB.foreground, alpha: resultB.alpha, path: exportPathB });
+
+    const exportedA = await loadImage(exportPathA);
+    const exportedB = await loadImage(exportPathB);
+
+    expect(exportedA.data).toEqual(exportedB.data);
   });
 });

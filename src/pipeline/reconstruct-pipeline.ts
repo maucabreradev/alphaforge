@@ -19,6 +19,10 @@ import type { ReconstructPipelineOptions, ReconstructPipelineResult } from "./pi
  *   → cleanup (optional)
  *   → { alpha, foreground }
  *
+ * Both observations and their backgrounds are passed equally to the foreground
+ * reconstruction stage. Swapping the order of the observations (and their
+ * corresponding backgrounds) does not change the output.
+ *
  * The pipeline does not implement any algorithm itself. It only coordinates
  * execution and propagates configuration.
  *
@@ -46,8 +50,10 @@ export async function reconstructPipeline(
     });
 
     const foreground = reconstructForeground({
-      observation: linearA,
-      background: options.backgroundA,
+      inputs: [
+        { observation: linearA, background: options.backgroundA },
+        { observation: linearB, background: options.backgroundB },
+      ],
       alpha,
     });
 
