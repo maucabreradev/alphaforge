@@ -124,12 +124,12 @@
 - [x] ADR-015
 - [x] ARCHITECTURE update
 
-### 8.7.1 — Background Analysis Specification and Implementation Preparation
+### 8.7.1 — Background Analysis Specification and API Design
 
 - [x] Background Analysis specification
-- [ ] Design analyzeBackground() API
-- [ ] Define result model types
-- [ ] Identify reusable validation and color primitives
+- [x] Design analyzeBackground() API
+- [x] Define result model types
+- [x] Identify reusable validation and color primitives
 
 ### 8.7.2 — Background Analysis Implementation and Verification
 

@@ -2,7 +2,7 @@
 
 ## AlphaForge Refinement Engine — Phase 8.7.1
 
-**Version:** 0.1.0
+**Version:** 0.2.0
 
 **Status:** Design. This document defines the planned deterministic background
 analysis capability for the AlphaForge Refinement layer.
@@ -98,7 +98,113 @@ The following capabilities are in scope:
 
 ---
 
-## 5. Non-Goals
+## 5. API Design
+
+**(Normative)**
+
+### 5.1 Input contract
+
+Background Analysis accepts `ImageData` as its sole input:
+
+```ts
+function analyzeBackground(
+  image: ImageData,
+  options?: BackgroundAnalysisOptions,
+): BackgroundAnalysisResult;
+```
+
+`ImageData` is the canonical decoded image container defined by the IO layer. It
+is the correct boundary between IO and analysis because:
+
+- Refinement consumes `ImageData` only. It does not load files, decode formats,
+  or manage filesystem paths.
+- Paths and file loading are handled by `loadImage()` in the IO layer.
+- Synthetic `ImageData` values are the preferred testing approach for
+  Background Analysis.
+- The `ImageData.path` field is ignored by Refinement and does not affect the
+  analysis result.
+- Future runtimes (browser, buffer-based, CLI) can all construct `ImageData`
+  without changing the analysis contract.
+
+The following alternative input contracts are explicitly rejected:
+
+- `analyzeBackground(path: string)` — would couple Refinement to IO and the
+  filesystem.
+- `analyzeBackground(source: ImageData | string)` — union type is ambiguous and
+  leaks IO concerns into the analysis API.
+
+The input image MUST have `format: "rgba8"` and `channels: 4`. Analyzing other
+formats is out of scope for Phase 8.7.1.
+
+### 5.2 Options
+
+```ts
+interface BackgroundAnalysisOptions {
+  /**
+   * Width of the border strip to sample, in pixels.
+   * Defaults to the library-wide default border width.
+   */
+  readonly borderWidth?: number;
+
+  /**
+   * Analysis strategy.
+   * Phase 8.7.1 supports "border-mean" only.
+   */
+  readonly strategy?: BackgroundAnalysisStrategy;
+}
+
+type BackgroundAnalysisStrategy = "border-mean";
+```
+
+### 5.3 Result model
+
+```ts
+interface BackgroundAnalysisResult {
+  /** Estimated linear RGB background color in [0, 1]. */
+  readonly background: readonly [number, number, number];
+
+  /** Strategy used to produce the estimate. */
+  readonly strategy: BackgroundAnalysisStrategy;
+
+  /** Per-channel variance in linear RGB. */
+  readonly variance: readonly [number, number, number];
+
+  /** Per-channel range (max - min) in linear RGB. */
+  readonly range: readonly [number, number, number];
+
+  /** Reliability score in [0, 1]. */
+  readonly confidence: number;
+
+  /** Number of pixels sampled. */
+  readonly sampleCount: number;
+
+  /** True when the estimate satisfies the reliability criteria. */
+  readonly isReliable: boolean;
+
+  /** Human-readable diagnostic concerns. */
+  readonly concerns: readonly string[];
+}
+```
+
+### 5.4 Result model stability
+
+The following fields are stable public API fields and are covered by the public
+API stability contract:
+
+- `background`
+- `strategy`
+- `variance`
+- `range`
+- `confidence`
+- `sampleCount`
+- `isReliable`
+
+The `concerns` field is diagnostic only. The exact strings inside `concerns`
+are not part of the API compatibility contract and may change without notice.
+
+---
+
+## 6. Non-Goals
 
 **(Normative)**
 
@@ -122,7 +228,7 @@ are not part of the first Background Analysis implementation.
 
 ---
 
-## 6. Architectural Constraints
+## 7. Architectural Constraints
 
 **(Normative)**
 
@@ -142,7 +248,7 @@ Background Analysis is subject to the following architectural constraints:
 
 ---
 
-## 7. Relationship to the Frozen Reconstruction Core
+## 8. Relationship to the Frozen Reconstruction Core
 
 **(Normative)**
 
@@ -165,7 +271,7 @@ Background Analysis does not:
 
 ---
 
-## 8. Relationship to reconstructPipeline()
+## 9. Relationship to reconstructPipeline()
 
 **(Normative)**
 
@@ -203,7 +309,7 @@ not invoke `reconstructPipeline()` automatically.
 
 ---
 
-## 9. Determinism Requirements
+## 10. Determinism Requirements
 
 **(Normative)**
 
@@ -223,11 +329,11 @@ Determinism is enforced by:
 
 ---
 
-## 10. Mathematical Definitions
+## 11. Mathematical Definitions
 
 **(Normative)**
 
-### 10.1 Color representation
+### 11.1 Color representation
 
 All background color values are represented as three-component vectors in
 linear RGB space:
@@ -238,7 +344,7 @@ B = (B_r, B_g, B_b)
 
 Each component is a real number in the range `[0, 1]`.
 
-### 10.2 Border selection
+### 11.2 Border selection
 
 The analysis samples a configurable border strip of width `w` pixels from the
 image perimeter.
@@ -258,7 +364,7 @@ The effective border width is clamped to a valid range:
 w_eff = clamp(w, 1, min(floor(W / 2), floor(H / 2)))
 ```
 
-### 10.3 Sampling order
+### 11.3 Sampling order
 
 Pixels MUST be enumerated in deterministic row-major order:
 
@@ -267,7 +373,7 @@ Pixels MUST be enumerated in deterministic row-major order:
 3. Left edge, excluding corners, top to bottom.
 4. Right edge, excluding corners, top to bottom.
 
-### 10.4 Color conversion
+### 11.4 Color conversion
 
 Each sampled pixel is converted from normalized sRGB to linear RGB using the IEC
 61966-2-1 transfer function:
@@ -283,7 +389,7 @@ where `c_srgb` is a normalized `[0, 1]` sRGB channel value.
 
 The alpha channel of the sampled pixels MUST be ignored for Phase 8.7.1.
 
-### 10.5 Mean calculation
+### 11.5 Mean calculation
 
 For each channel `c ∈ {r, g, b}`:
 
@@ -293,7 +399,7 @@ mean_c = (1 / N) * Σ_i sample_c(i)
 
 where `N` is the number of sampled pixels.
 
-### 10.6 Variance calculation
+### 11.6 Variance calculation
 
 Population variance for each channel:
 
@@ -301,7 +407,7 @@ Population variance for each channel:
 variance_c = (1 / N) * Σ_i (sample_c(i) - mean_c)^2
 ```
 
-### 10.7 Range calculation
+### 11.7 Range calculation
 
 For each channel:
 
@@ -311,7 +417,7 @@ max_c = max_i sample_c(i)
 range_c = max_c - min_c
 ```
 
-### 10.8 Edge comparison
+### 11.8 Edge comparison
 
 The mean color of each of the four edges is computed independently. The edge
 inconsistency metric is the maximum linear RGB Euclidean distance between any
@@ -325,31 +431,88 @@ edge_distance = max_{i,j} sqrt(
 )
 ```
 
-### 10.9 Confidence calculation
+### 11.9 Confidence calculation
 
-Confidence is a deterministic score in `[0, 1]`.
+Confidence is a deterministic score in `[0, 1]` that summarizes the reliability
+of the background estimate.
 
-The exact formula is an implementation detail that will be calibrated during
-Phase 8.7.2. The initial placeholder is:
+The confidence model is built from normalized metric scores. Each metric is
+compared against a tolerance and clamped to `[0, 1]`. The final confidence is
+the product of the individual scores.
+
+#### 11.9.1 Variance score
 
 ```
-confidence = clamp(1 - k1 * avg_variance - k2 * edge_distance, 0, 1)
+varianceScore = clamp(1 - averageVariance / varianceTolerance, 0, 1)
 ```
 
-where `avg_variance = (variance_r + variance_g + variance_b) / 3` and `k1`,
-`k2` are calibration constants.
+where:
 
-The calibration constants and any additional inputs MUST be documented once
-Phase 8.7.2 is complete.
+```
+averageVariance = (variance_r + variance_g + variance_b) / 3
+```
+
+#### 11.9.2 Edge score
+
+```
+edgeScore = clamp(1 - edgeDistance / edgeTolerance, 0, 1)
+```
+
+where `edgeDistance` is the maximum linear RGB Euclidean distance between any
+pair of edge means, as defined in Section 11.8.
+
+#### 11.9.3 Sample score
+
+```
+sampleScore = clamp(sampleCount / requiredSampleCount, 0, 1)
+```
+
+where `sampleCount` is the number of border pixels sampled and
+`requiredSampleCount` is the minimum number of samples considered sufficient
+for a reliable estimate.
+
+#### 11.9.4 Final confidence
+
+```
+confidence = varianceScore * edgeScore * sampleScore
+```
+
+#### 11.9.5 Properties
+
+- No arbitrary weights are used.
+- No machine learning is used.
+- The model is fully deterministic.
+- Each component has a measurable, independent meaning.
+- A poor score on any single metric drives the overall confidence down,
+  reflecting conservative reliability.
+- Future metrics can be added multiplicatively without changing the structure
+  of the model.
+
+#### 11.9.6 Threshold calibration
+
+The numeric values for `varianceTolerance`, `edgeTolerance`, and
+`requiredSampleCount` are not defined in Phase 8.7.1. They will be calibrated
+in Phase 8.7.2 using synthetic image datasets.
+
+The calibrated values and the `isReliable` threshold will be documented in the
+specification once Phase 8.7.2 is complete.
 
 ---
 
-## 11. Reliability Philosophy
+## 12. Reliability Philosophy
 
 **(Informative)**
 
 AlphaForge SHOULD fail conservatively. Background Analysis MUST NOT silently
 guess when the input image does not support a reliable estimate.
+
+The `isReliable` boolean is derived from the confidence score:
+
+```
+isReliable = confidence >= reliabilityThreshold
+```
+
+The value of `reliabilityThreshold` will be calibrated in Phase 8.7.2.
 
 A result is likely reliable when:
 
@@ -373,7 +536,7 @@ measures.
 
 ---
 
-## 12. Known Limitations
+## 13. Known Limitations
 
 **(Informative)**
 
@@ -394,7 +557,7 @@ estimates in Phase 8.7.1:
 
 ---
 
-## 13. Future Evolution Roadmap
+## 14. Future Evolution Roadmap
 
 **(Informative)**
 
@@ -426,21 +589,39 @@ estimates in Phase 8.7.1:
 
 ---
 
-## 14. Implementation Notes
+## 15. Implementation Notes
 
 **(Informative)**
 
-### Reusable existing code
+### 15.1 Reusable existing code
 
-The following existing primitives are expected to be reused or extended:
+The following existing primitives are expected to be reused:
 
-- `src/validation/background-validation.ts` — `measureBackgroundColor()` provides
-  border sampling and linear RGB mean/variance calculation.
 - `src/color/srgb.ts` — `srgbToLinearChannel()` provides the IEC 61966-2-1
   transfer function.
 - `src/io/image-types.ts` — `ImageData` is the canonical input type.
 
-### Expected files
+The following existing function is explicitly NOT reused by Refinement:
+
+- `src/validation/background-validation.ts` — `measureBackgroundColor()` is owned
+  by the Validation layer and serves a different semantic purpose.
+
+### 15.2 Border sampling ownership
+
+Refinement owns its own internal border sampling implementation for Background
+Analysis. It does not reuse `measureBackgroundColor()` from the Validation layer.
+
+The responsibilities are separated as follows:
+
+- **Validation** is responsible for validating declared background colors and
+  detecting mismatches between user input and the image.
+- **Refinement** is responsible for estimating the possible background color,
+  calculating reliability, and providing diagnostic concerns.
+
+The only neutral primitive that Refinement may reuse from outside the
+Refinement module is the color conversion utility in `src/color/srgb.ts`.
+
+### 15.3 Expected files
 
 During implementation, the following files are expected to be created:
 
@@ -453,13 +634,14 @@ tests/refinement/
     background-analysis.test.ts
 ```
 
-### Dependency rules
+### 15.4 Dependency rules
 
-- `src/refinement/background-analysis.ts` MAY depend on `src/io`, `src/color`,
-  and `src/validation`.
-- It MUST NOT depend on `src/reconstruction` or `src/pipeline`.
+- `src/refinement/background-analysis.ts` MAY depend on `src/io` and
+  `src/color`.
+- It MUST NOT depend on `src/validation`, `src/reconstruction`, or
+  `src/pipeline`.
 
-### Risks
+### 15.5 Risks
 
 - Threshold calibration may be sensitive to the dataset used.
 - The `border-mean` strategy may be skewed by a small number of foreground
@@ -469,7 +651,7 @@ tests/refinement/
 
 ---
 
-## 15. References
+## 16. References
 
 - `ARCHITECTURE.md` — AlphaForge module architecture and dependency rules.
 - `ADR.md` — Architecture Decision Records, including ADR-015 Refinement Layer
@@ -483,14 +665,15 @@ tests/refinement/
 
 ---
 
-## 16. Relationship to Other Specifications
+## 17. Relationship to Other Specifications
 
 **(Normative)**
 
 - Background Analysis operates on `ImageData` as defined by the IO layer.
 - Background Analysis uses the linear RGB color space defined by the Color
   Science layer.
-- Background Analysis may reuse border sampling logic from the Validation layer.
+- Background Analysis does not reuse border sampling logic from the Validation
+  layer; it owns its own sampler.
 - The estimated background color is intended to be passed into
   `reconstructPipeline()` as defined by the Pipeline specification.
 - Background Analysis does not alter the Alpha Reconstruction, Foreground
