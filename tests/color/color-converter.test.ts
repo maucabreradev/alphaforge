@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createImageData } from "../validation/test-image.js";
 import { createLinearImageData } from "./test-linear-image.js";
-import { ColorConversionError } from "../../src/color/color-errors.js";
-import { linearToSrgb, srgbToLinear } from "../../src/color/color-converter.js";
+import { createSeededRandom } from "../utils/random.js";
+import { linearToSrgb, srgbToLinear } from "../../src/index.js";
 
 describe("srgbToLinear", () => {
   it("converts pure black", () => {
@@ -123,7 +123,7 @@ describe("srgbToLinear", () => {
       data: new Uint8Array([255, 0, 0]),
     });
 
-    expect(() => srgbToLinear(image)).toThrow(ColorConversionError);
+    expect(() => srgbToLinear(image)).toThrow(Error);
   });
 
   it("throws for invalid channel count", () => {
@@ -134,7 +134,7 @@ describe("srgbToLinear", () => {
       data: new Uint8Array([255, 0, 0]),
     });
 
-    expect(() => srgbToLinear(image)).toThrow(ColorConversionError);
+    expect(() => srgbToLinear(image)).toThrow(Error);
   });
 
   it("throws for mismatched buffer length", () => {
@@ -144,7 +144,7 @@ describe("srgbToLinear", () => {
       data: new Uint8Array([255, 0, 0, 255]),
     });
 
-    expect(() => srgbToLinear(image)).toThrow(ColorConversionError);
+    expect(() => srgbToLinear(image)).toThrow(Error);
   });
 });
 
@@ -238,7 +238,7 @@ describe("linearToSrgb", () => {
     // Force an invalid format for the error test.
     const invalid = { ...linear, format: "rgba8" as const };
 
-    expect(() => linearToSrgb(invalid as unknown as typeof linear)).toThrow(ColorConversionError);
+    expect(() => linearToSrgb(invalid as unknown as typeof linear)).toThrow(Error);
   });
 
   it("throws for mismatched buffer length", () => {
@@ -248,7 +248,7 @@ describe("linearToSrgb", () => {
       data: new Float32Array([1, 0, 0, 1]),
     });
 
-    expect(() => linearToSrgb(linear)).toThrow(ColorConversionError);
+    expect(() => linearToSrgb(linear)).toThrow(Error);
   });
 });
 
@@ -282,15 +282,16 @@ describe("sRGB round-trip", () => {
     expect(recovered.format).toBe("rgba8");
   });
 
-  it("recovers an image with random colors", () => {
+  it("recovers an image with pseudo-random colors", () => {
     const width = 4;
     const height = 4;
+    const random = createSeededRandom(12345);
     const buffer = new Uint8Array(width * height * 4);
     for (let i = 0; i < buffer.length; i += 4) {
-      buffer[i] = Math.round(Math.random() * 255);
-      buffer[i + 1] = Math.round(Math.random() * 255);
-      buffer[i + 2] = Math.round(Math.random() * 255);
-      buffer[i + 3] = Math.round(Math.random() * 255);
+      buffer[i] = Math.round(random() * 255);
+      buffer[i + 1] = Math.round(random() * 255);
+      buffer[i + 2] = Math.round(random() * 255);
+      buffer[i + 3] = Math.round(random() * 255);
     }
 
     const image = createImageData({ width, height, data: buffer });

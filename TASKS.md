@@ -113,9 +113,17 @@
 - [x] Error hierarchy review
 - [x] Core Freeze documentation and governance alignment
 - [ ] Official public API freeze
+
+---
+
+## Milestone 8.7 — Refinement Engine
+
 - [ ] Optional deterministic background analysis
 - [ ] Optional background inference pipeline integration
 - [ ] Background detection tests and documentation
+- [ ] Edge refinement
+- [ ] Halo reduction
+- [ ] Color decontamination
 
 ---
 

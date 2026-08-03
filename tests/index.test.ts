@@ -17,6 +17,13 @@ import {
   BackgroundMismatchError,
   DEFAULT_BACKGROUND_BORDER_WIDTH,
   DEFAULT_BACKGROUND_MISMATCH_THRESHOLD,
+  reconstructPipeline,
+  PipelineError,
+} from "../src/index.js";
+import type {
+  ReconstructPipelineOptions,
+  ReconstructPipelineResult,
+  ReconstructPipelineCleanupOptions,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -56,5 +63,42 @@ describe("alphaforge", () => {
     expect(typeof BackgroundMismatchError).toBe("function");
     expect(typeof DEFAULT_BACKGROUND_BORDER_WIDTH).toBe("number");
     expect(typeof DEFAULT_BACKGROUND_MISMATCH_THRESHOLD).toBe("number");
+  });
+
+  it("exports pipeline", () => {
+    expect(typeof reconstructPipeline).toBe("function");
+    expect(typeof PipelineError).toBe("function");
+  });
+
+  it("exports pipeline type surface", () => {
+    const cleanupOptions: ReconstructPipelineCleanupOptions = {
+      threshold: { alphaLow: 0, alphaHigh: 1 },
+    };
+    const options: ReconstructPipelineOptions = {
+      observationAPath: "a.png",
+      observationBPath: "b.png",
+      backgroundA: [1, 1, 1],
+      backgroundB: [0, 0, 0],
+      cleanup: cleanupOptions,
+    };
+    const result: ReconstructPipelineResult = {
+      alpha: {
+        width: 1,
+        height: 1,
+        channels: 1,
+        format: "alpha",
+        data: new Float32Array([1]),
+      },
+      foreground: {
+        width: 1,
+        height: 1,
+        channels: 3,
+        format: "linear-rgb",
+        data: new Float32Array([0, 0, 0]),
+      },
+    };
+
+    expect(options.cleanup).toBe(cleanupOptions);
+    expect(result.alpha.data[0]).toBe(1);
   });
 });

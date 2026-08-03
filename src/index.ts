@@ -9,7 +9,11 @@ export type { LinearImageData } from "./color/index.js";
 
 export { reconstructPipeline } from "./pipeline/index.js";
 export { PipelineError } from "./pipeline/index.js";
-export type { ReconstructPipelineOptions, ReconstructPipelineResult } from "./pipeline/index.js";
+export type {
+  ReconstructPipelineOptions,
+  ReconstructPipelineResult,
+  ReconstructPipelineCleanupOptions,
+} from "./pipeline/index.js";
 
 export {
   validateImages,

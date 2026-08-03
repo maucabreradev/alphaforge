@@ -72,6 +72,60 @@ describe("alpha reconstruction property-based invariants", () => {
     );
   });
 
+  it("is invariant to observation order", () => {
+    fc.assert(
+      fc.property(
+        dimensionsArbitrary().chain(({ width, height }) => {
+          const pixelCount = width * height;
+          return fc
+            .tuple(
+              fc.array(linearColorArbitrary(), {
+                minLength: pixelCount,
+                maxLength: pixelCount,
+              }),
+              fc.array(fc.float({ min: 0, max: 1, noNaN: true }), {
+                minLength: pixelCount,
+                maxLength: pixelCount,
+              }),
+            )
+            .map(([foregrounds, alphas]) => ({
+              width,
+              height,
+              foreground: (pixel: number) => foregrounds[pixel],
+              alpha: (pixel: number) => alphas[pixel],
+            }));
+        }),
+        ({ width, height, foreground, alpha }) => {
+          const observation1 = composeObservation({
+            width,
+            height,
+            foreground,
+            alpha,
+            background: WHITE_BACKGROUND,
+          });
+          const observation2 = composeObservation({
+            width,
+            height,
+            foreground,
+            alpha,
+            background: BLACK_BACKGROUND,
+          });
+
+          const resultA = reconstructAlpha({
+            input1: { observation: observation1, background: WHITE_BACKGROUND },
+            input2: { observation: observation2, background: BLACK_BACKGROUND },
+          });
+          const resultB = reconstructAlpha({
+            input1: { observation: observation2, background: BLACK_BACKGROUND },
+            input2: { observation: observation1, background: WHITE_BACKGROUND },
+          });
+
+          expect(resultA.data).toEqual(resultB.data);
+        },
+      ),
+    );
+  });
+
   it("preserves alpha channel dimensions and buffer size", () => {
     fc.assert(
       fc.property(
