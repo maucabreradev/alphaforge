@@ -19,6 +19,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-007 | Use Conventional Commits                                             | Accepted |
 | ADR-008 | Use a main/develop/feature branch workflow with squash merge         | Accepted |
 | ADR-009 | Use Float32Array and LinearImageData for linear RGB color processing | Accepted |
+| ADR-010 | Verification Strategy Using Property-Based Testing                   | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -91,3 +92,62 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   - All color science and reconstruction algorithms operate on `LinearImageData`.
   - sRGB only exists at the library input and output boundaries.
 - **Rationale:** Floating-point storage preserves the precision needed for gamma-encoded values and future compositing math. A separate type prevents confusion between sRGB and linear data and makes the pipeline's color space contract explicit.
+
+## ADR-010: Verification Strategy Using Property-Based Testing
+
+- **Status:** Accepted
+- **Context:** AlphaForge processes mathematical transformations over large input spaces, including floating-point color values, alpha channels, image dimensions, and reconstruction parameters. Traditional example-based testing can verify known inputs and expected outputs, but it cannot exhaustively prove that algorithmic invariants hold across the entire valid input space.
+- **Decision:** AlphaForge adopts property-based testing as a complementary verification strategy. It is required alongside unit and integration testing for production-critical algorithms.
+
+  Property-based testing must be considered for:
+
+  - mathematical transformations
+  - color conversions
+  - alpha reconstruction
+  - foreground reconstruction
+  - cleanup operations
+  - image processing pipelines
+  - deterministic transformations
+
+- **Testing Responsibilities:**
+
+  Unit tests verify:
+
+  - known examples
+  - expected outputs
+  - error handling
+  - regression cases
+
+  Property tests verify:
+
+  - universal invariants
+  - edge cases
+  - mathematical guarantees
+
+- **Required Properties:** Common properties to verify include:
+
+  - deterministic output for identical inputs and configuration
+  - input immutability
+  - valid output ranges
+  - no `NaN` or `Infinity` values
+  - dimension preservation
+  - idempotence when mathematically expected
+
+- **Implementation:** The current test framework is Vitest, and property-based tests are implemented using a property-testing library such as fast-check.
+
+- **Constraints:** Property tests do not replace unit tests. Both strategies are required for production-critical algorithms. Property tests should focus on invariants, not specific examples.
+
+- **Consequences:**
+
+  Benefits:
+
+  - stronger correctness guarantees
+  - safer refactoring
+  - better edge case detection
+
+  Costs:
+
+  - additional test complexity
+  - longer execution time
+
+- **Rationale:** Property-based testing aligns with AlphaForge's commitment to determinism, mathematical correctness, and production reliability. It provides a systematic way to verify that invariants hold across generated inputs, complementing the targeted coverage of unit and integration tests.

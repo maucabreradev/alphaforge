@@ -297,6 +297,16 @@ The project should remain useful for years, not trends.
 
 ---
 
+# Article XX — Verification Through Properties
+
+Algorithms that transform mathematical data must prove their invariants.
+
+Correctness is defined not only by expected examples, but also by guarantees that remain true across the valid input space.
+
+Property-based testing is a tool to verify those guarantees.
+
+---
+
 # Final Principle
 
 When uncertainty exists, choose the solution that best satisfies the following priorities:

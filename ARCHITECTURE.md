@@ -476,6 +476,45 @@ Architecture should maximize isolated testing.
 
 ---
 
+# Verification Architecture
+
+Verification is a cross-cutting concern. Every layer must be testable in isolation, and production-critical algorithms must be verified through multiple complementary strategies.
+
+## Verification layers
+
+- **Unit tests** verify known examples, expected outputs, and error handling.
+- **Integration tests** verify that modules compose correctly through the pipeline.
+- **Property-based tests** verify universal invariants across generated inputs.
+
+## Where property-based testing applies
+
+Property-based testing is required for:
+
+- mathematical transformations
+- color space conversions
+- alpha and foreground reconstruction
+- cleanup operations
+- deterministic pipelines
+
+## Common invariants
+
+Property tests should verify properties such as:
+
+- deterministic output for identical inputs
+- input immutability
+- valid numerical ranges
+- no `NaN` or `Infinity` values
+- dimension preservation
+- idempotence where mathematically expected
+
+## Constraints
+
+Property tests do not replace unit tests or integration tests.
+
+Both example-based and property-based verification are required for algorithms that transform mathematical data.
+
+---
+
 # Extensibility
 
 Future modules should integrate without modifying existing ones.

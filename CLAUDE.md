@@ -242,6 +242,48 @@ Prefer:
 
 ---
 
+# Testing Strategy
+
+AlphaForge uses multiple verification layers:
+
+## Unit Testing
+
+Used for:
+
+- deterministic examples
+- expected mathematical cases
+- validation behavior
+- error handling
+
+## Integration Testing
+
+Used for:
+
+- pipeline compatibility
+- module interaction
+- end-to-end flows
+
+## Property-Based Testing
+
+Required when implementing:
+
+- mathematical algorithms
+- numerical transformations
+- image processing operations
+- deterministic pipelines
+
+Property tests should verify invariants instead of specific examples.
+
+Typical invariants:
+
+- determinism
+- immutability
+- numerical safety
+- valid ranges
+- structural preservation
+
+---
+
 # Testing Requirements
 
 Before considering a task complete:

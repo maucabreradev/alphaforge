@@ -60,6 +60,10 @@ Branches are squash merged into `develop`. Releases are prepared by merging `dev
 
 Contributions should follow the principles defined in `CONSTITUTION.md`, the architecture in `ARCHITECTURE.md`, the public API contract in `API.md`, the accepted decisions in `ADR.md`, and the development guidelines in `CLAUDE.md`.
 
+### Testing Philosophy
+
+AlphaForge combines unit testing, integration testing, and property-based testing to verify deterministic behavior and mathematical correctness.
+
 ## License
 
 [MIT](LICENSE)
