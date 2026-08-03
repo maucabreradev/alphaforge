@@ -28,7 +28,7 @@ import type {
 
 describe("alphaforge", () => {
   it("exports a version constant", () => {
-    expect(VERSION).toBe("0.1.0");
+    expect(VERSION).toBe("0.9.0");
   });
 
   it("exports color conversion functions", () => {
