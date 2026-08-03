@@ -112,7 +112,7 @@
 - [x] API review
 - [x] Error hierarchy review
 - [x] Core Freeze documentation and governance alignment
-- [ ] Official public API freeze
+- [x] Official public API freeze
 
 ---
 

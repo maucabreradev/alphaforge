@@ -61,11 +61,11 @@ This repository keeps its documentation close to the code so that both humans an
 
 # Current Status
 
-AlphaForge is entering the **Core Freeze** phase.
+AlphaForge Core is **frozen**.
 
-The deterministic reconstruction pipeline is implemented and tested: image loading, input validation, optional background validation, linear RGB color conversion, Porter-Duff alpha reconstruction, symmetric foreground reconstruction, optional cleanup, and PNG export. The public API surface is complete for the core.
+The deterministic reconstruction pipeline is implemented and tested: image loading, input validation, optional background validation, linear RGB color conversion, Porter-Duff alpha reconstruction, symmetric foreground reconstruction, optional cleanup, and PNG export. The public API surface is frozen and documented in `API.md`.
 
-The current focus is aligning all governance, architecture, and specification documentation with the implementation before the Core API is declared stable.
+Future work will add optional, composable refinement layers outside the core engine.
 
 ---
 

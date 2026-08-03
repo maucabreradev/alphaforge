@@ -23,6 +23,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-011 | PNG Export Strategy                                                  | Accepted |
 | ADR-012 | Background Validation Before Inference                               | Accepted |
 | ADR-013 | Core Freeze                                                          | Accepted |
+| ADR-014 | Public API Freeze                                                    | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -384,3 +385,119 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   be added around the core, but the core itself must remain stable so that
   AlphaForge can become a reliable reference implementation for deterministic
   post-processing of AI-generated assets.
+
+## ADR-014: Public API Freeze
+
+- **Status:** Accepted
+- **Context:** AlphaForge's public API has reached a stable state after completing
+  the image loading, validation, color science, alpha reconstruction, foreground
+  reconstruction, cleanup, PNG export, and pipeline orchestration milestones.
+  `ADR-013: Core Freeze` froze the mathematical reconstruction engine; this ADR
+  records the companion decision to freeze the public API surface that exposes
+  the core to consumers.
+
+  The public API is the boundary through which downstream users depend on
+  AlphaForge. Without a frozen public API, the deterministic guarantees of the
+  core cannot be relied upon across releases. A clear stability contract is
+  required so that production pipelines can safely integrate AlphaForge and so
+  that future contributors understand what may and may not change.
+
+- **Decision:**
+
+  - The public API boundary is frozen as declared in `API.md`.
+  - Only exports listed in `API.md` and re-exported from the package root
+    (`src/index.ts`) are **Public**.
+  - Public function signatures, return types, and the error contract are covered
+    by the stability contract.
+  - The frozen public API includes the functions, types, options, and error
+    classes documented in `API.md`.
+  - Internal helpers, module file paths, directory structure, and error message
+    strings remain **Internal** and may change without notice.
+  - Future visual improvements, background inference, edge-aware refinements,
+    and other optional enhancements must be implemented as composable layers
+    outside the frozen core API.
+
+- **Semantic Versioning Expectations:**
+
+  - Until `v1.0.0`, the public API is frozen as part of the Core Freeze
+    milestone. Necessary corrections to demonstrable defects may still occur
+    under the `v0.x` line.
+  - After `v1.0.0`, the project follows Semantic Versioning:
+    - Patch releases may fix bugs without changing public API behavior.
+    - Minor releases may add compatible public API surface area.
+    - Major releases are required for breaking changes to Public APIs.
+
+- **Compatible Changes:**
+
+  - Adding new public functions, types, or options.
+  - Adding new optional fields to existing options objects.
+  - Broadening accepted input ranges where previously undefined.
+  - Adding new error subclasses that inherit from existing public errors.
+  - Adding new optional modules that depend on the frozen core.
+
+- **Breaking Changes:**
+
+  - Removing or renaming public functions, types, or options.
+  - Changing the type, cardinality, or required status of existing public
+    function parameters.
+  - Changing the structure, semantics, or valid ranges of public return types.
+  - Changing the public error contract beyond adding documented optional
+    properties.
+  - Altering the deterministic output of existing public functions.
+
+- **Future Extension Strategy:**
+
+  - Optional refinements, such as background inference or edge-aware filters,
+    will be introduced as new public functions or modules that operate on core
+    outputs.
+  - Refinement layers must remain opt-in and must not alter the deterministic
+    output of existing core functions.
+  - New modules may depend on the frozen core but may not modify it.
+  - A future **Refinement** subsystem may consume deterministic core output and
+    apply optional visual improvements. It must be layered above the core, not
+    embedded inside it.
+
+- **Relationship to ADR-013:**
+
+  - `ADR-013` freezes the mathematical reconstruction engine.
+  - `ADR-014` freezes the public API that exposes the engine.
+  - Together they establish that both the deterministic behavior and the
+    contract through which consumers access it are stable.
+
+- **Rejected Alternatives:**
+
+  - **Declaring the core frozen without a public API contract:** Rejected
+    because external consumers need a clear, documented boundary to rely on.
+  - **Freezing only function signatures while allowing return type changes:**
+    Rejected because the stability contract must cover signatures, return types,
+    and error behavior.
+  - **Allowing refinements inside the core API:** Rejected because it would
+    couple optional visual improvements to the stable contract and risk breaking
+    changes for production pipelines.
+  - **Committing to zero changes before v1.0.0:** Rejected because the project
+    must retain the ability to fix demonstrable mathematical defects during the
+    pre-1.0 stabilization window.
+
+- **Consequences:**
+
+  **Positive:**
+
+  - Consumers can depend on the public API for production pipelines.
+  - Refactoring and extension can proceed without destabilizing existing users.
+  - The separation between core and optional layers is explicit and
+    enforceable.
+  - Release versioning becomes predictable and communicable.
+
+  **Negative:**
+
+  - Future improvements that require public API changes must go through a
+    deliberate design and versioning process.
+  - The public surface must be maintained carefully across releases.
+  - Pre-1.0 corrections must be clearly justified as defect fixes rather than
+    feature work.
+
+- **Rationale:** Freezing the public API completes the Core Freeze by giving
+  downstream users a stable contract. It protects AlphaForge's determinism and
+  correctness guarantees at the boundary where consumers interact with the
+  library, while still allowing the project to grow through optional, composable
+  extension layers.

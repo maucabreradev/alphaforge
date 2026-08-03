@@ -8,7 +8,7 @@ AlphaForge transforms AI-generated images into production-ready digital assets u
 
 ## Current Status
 
-AlphaForge is entering the **Core Freeze** phase. The deterministic reconstruction pipeline is implemented and tested, and the current focus is aligning governance, architecture, and specifications with the implementation before declaring the Core API stable.
+AlphaForge Core is **frozen**. The deterministic reconstruction pipeline is implemented and tested, the public API is declared stable, and future visual improvements will be implemented as optional, composable refinement layers outside the core engine.
 
 ## Project Documentation
 
