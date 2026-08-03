@@ -11,6 +11,12 @@ import {
   CleanupError,
   exportPng,
   ExportError,
+  measureBackgroundColor,
+  validateBackgroundColors,
+  assertBackgroundColorsValid,
+  BackgroundMismatchError,
+  DEFAULT_BACKGROUND_BORDER_WIDTH,
+  DEFAULT_BACKGROUND_MISMATCH_THRESHOLD,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -41,5 +47,14 @@ describe("alphaforge", () => {
   it("exports png export", () => {
     expect(typeof exportPng).toBe("function");
     expect(typeof ExportError).toBe("function");
+  });
+
+  it("exports background validation", () => {
+    expect(typeof measureBackgroundColor).toBe("function");
+    expect(typeof validateBackgroundColors).toBe("function");
+    expect(typeof assertBackgroundColorsValid).toBe("function");
+    expect(typeof BackgroundMismatchError).toBe("function");
+    expect(typeof DEFAULT_BACKGROUND_BORDER_WIDTH).toBe("number");
+    expect(typeof DEFAULT_BACKGROUND_MISMATCH_THRESHOLD).toBe("number");
   });
 });

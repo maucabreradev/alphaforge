@@ -19,9 +19,22 @@ export {
   ValidationError,
   MetadataValidationError,
   DimensionValidationError,
+  measureBackgroundColor,
+  validateBackgroundColors,
+  assertBackgroundColorsValid,
+  BackgroundMismatchError,
+  DEFAULT_BACKGROUND_BORDER_WIDTH,
+  DEFAULT_BACKGROUND_MISMATCH_THRESHOLD,
 } from "./validation/index.js";
 
-export type { ValidationIssue, ValidationResult } from "./validation/index.js";
+export type {
+  ValidationIssue,
+  ValidationResult,
+  MeasuredBackgroundColor,
+  BackgroundValidationOptions,
+  BackgroundValidationResult,
+  BackgroundMismatchContext,
+} from "./validation/index.js";
 
 export { reconstructAlpha } from "./reconstruction/index.js";
 export { AlphaReconstructionError } from "./reconstruction/index.js";

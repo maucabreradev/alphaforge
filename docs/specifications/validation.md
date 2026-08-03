@@ -153,6 +153,31 @@ computed value against a threshold. The threshold is implementation-defined.
 If the value falls below the threshold, the implementation MUST report a
 validation error.
 
+### 6.7 Background color mismatch validation
+
+The implementation MAY compare the caller-provided background colors against the
+colors measured from the image borders.
+
+If supported, the implementation MUST:
+
+- Sample the image border using a deterministic, documented strategy.
+- Measure the mean color in linear RGB space.
+- Compare the measured color against the declared color in linear RGB space.
+- Use a configurable threshold to decide whether the mismatch is significant.
+- Report the mismatch explicitly, including the declared color, the measured
+color, and the distance between them.
+
+If supported, the implementation MUST NOT:
+
+- Infer or replace the caller-provided background colors.
+- Modify the input images.
+- Use machine-learning inference.
+- Silently ignore a mismatch when the validation is configured to reject mismatches.
+
+The threshold is implementation-defined. The default value SHOULD be documented
+and SHOULD be treated as an engineering default that may be refined by future
+benchmarking.
+
 ---
 
 ## 7. Required Inputs
@@ -292,3 +317,4 @@ alignment or quality, but together they provide a useful automated check.
 **(Informative)**
 
 - **0.1.0-draft** — Initial specification for Milestone 4.
+- **0.1.1-draft** — Added optional background color mismatch validation (Section 6.7).

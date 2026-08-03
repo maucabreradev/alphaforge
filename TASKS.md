@@ -90,6 +90,21 @@
 
 ---
 
+## Milestone 8.5.2 — Background Validation Hardening
+
+- [x] Add background validation module
+- [x] Detect declared-vs-measured background color mismatches
+- [x] Implement typed BackgroundMismatchError
+- [x] Compare declared and measured colors in linear RGB space
+- [x] Make validation optional and explicit in the pipeline
+- [x] Add unit tests for border sampling and mismatch detection
+- [x] Add pipeline integration tests for background validation
+- [x] Add property-based tests for deterministic validation output
+- [x] Update validation specification
+- [x] Update API documentation
+
+---
+
 ## Milestone 8.6 — Core Stabilization
 
 - [ ] Complete architecture audit

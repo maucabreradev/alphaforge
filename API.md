@@ -41,6 +41,16 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 | `DimensionValidationError` | Public | `src/validation/validation-errors.ts`   | `src/validation/index.ts` → `src/index.ts` | Error thrown when image dimensions are incompatible.                     |
 | `ValidationIssue`          | Public | `src/validation/validation-types.ts`    | `src/validation/index.ts` → `src/index.ts` | A single validation issue discovered by a validator.                     |
 | `ValidationResult`         | Public | `src/validation/validation-types.ts`    | `src/validation/index.ts` → `src/index.ts` | Structured result of validating an image pair.                           |
+| `measureBackgroundColor`   | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Measure the mean linear RGB color of an image border.                    |
+| `validateBackgroundColors` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Compare declared background colors against measured border colors.       |
+| `assertBackgroundColorsValid` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Assert that declared background colors match measured border colors.  |
+| `BackgroundMismatchError`  | Public | `src/validation/background-errors.ts`     | `src/validation/index.ts` → `src/index.ts` | Error thrown when a background mismatch is detected.                     |
+| `DEFAULT_BACKGROUND_BORDER_WIDTH` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Default border width for background sampling.                            |
+| `DEFAULT_BACKGROUND_MISMATCH_THRESHOLD` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Default linear RGB mismatch threshold.                                     |
+| `MeasuredBackgroundColor`  | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Metadata from a measured border color.                                   |
+| `BackgroundValidationOptions` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Options for background validation.                                       |
+| `BackgroundValidationResult` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Result of comparing declared and measured background colors.             |
+| `BackgroundMismatchContext` | Public | `src/validation/background-errors.ts`    | `src/validation/index.ts` → `src/index.ts` | Context attached to a BackgroundMismatchError.                           |
 
 ### Color
 

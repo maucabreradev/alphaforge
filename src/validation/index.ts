@@ -7,3 +7,17 @@ export {
   MetadataValidationError,
   DimensionValidationError,
 } from "./validation-errors.js";
+export {
+  measureBackgroundColor,
+  validateBackgroundColors,
+  assertBackgroundColorsValid,
+  DEFAULT_BACKGROUND_BORDER_WIDTH,
+  DEFAULT_BACKGROUND_MISMATCH_THRESHOLD,
+} from "./background-validation.js";
+export type {
+  MeasuredBackgroundColor,
+  BackgroundValidationOptions,
+  BackgroundValidationResult,
+} from "./background-validation.js";
+export { BackgroundMismatchError } from "./background-errors.js";
+export type { BackgroundMismatchContext } from "./background-errors.js";

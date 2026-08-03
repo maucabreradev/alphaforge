@@ -7,6 +7,7 @@ import { reconstructPipeline, PipelineError } from "../../src/pipeline/index.js"
 import { srgbToLinear } from "../../src/color/index.js";
 import { loadImage } from "../../src/io/index.js";
 import { exportPng } from "../../src/export/index.js";
+import { BackgroundMismatchError } from "../../src/validation/index.js";
 
 const WHITE_BACKGROUND: readonly [number, number, number] = [1, 1, 1];
 const BLACK_BACKGROUND: readonly [number, number, number] = [0, 0, 0];
@@ -27,6 +28,34 @@ function buildReferenceRgba(width: number, height: number): Uint8Array {
       data[index + 1] = 40;
       data[index + 2] = 60;
       data[index + 3] = Math.round(alpha * 255);
+    }
+  }
+
+  return data;
+}
+
+/**
+ * Build a reference with a transparent border and an opaque interior.
+ *
+ * Used for tests that enable background validation, because the validation
+ * samples the image border and expects it to match the declared background.
+ */
+function buildReferenceRgbaWithClearBorder(
+  width: number,
+  height: number,
+  borderWidth: number,
+): Uint8Array {
+  const data = new Uint8Array(width * height * 4);
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = (y * width + x) * 4;
+      const onBorder = x < borderWidth || x >= width - borderWidth || y < borderWidth || y >= height - borderWidth;
+
+      data[index] = 220;
+      data[index + 1] = 40;
+      data[index + 2] = 60;
+      data[index + 3] = onBorder ? 0 : 255;
     }
   }
 
@@ -321,5 +350,118 @@ describe("reconstructPipeline", () => {
     const exportedB = await loadImage(exportPathB);
 
     expect(exportedA.data).toEqual(exportedB.data);
+  });
+
+  it("succeeds when background validation is enabled and colors match", async () => {
+    const width = 32;
+    const height = 32;
+    const borderWidth = 4;
+    const referenceRgba = buildReferenceRgbaWithClearBorder(width, height, borderWidth);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "bg-valid-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "bg-valid-black.png"),
+    });
+
+    const result = await reconstructPipeline({
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+      backgroundValidation: {
+        borderWidth,
+      },
+    });
+
+    expect(result.alpha.width).toBe(width);
+    expect(result.alpha.height).toBe(height);
+    expect(result.foreground.width).toBe(width);
+    expect(result.foreground.height).toBe(height);
+  });
+
+  it("throws BackgroundMismatchError when background validation detects a mismatch", async () => {
+    const width = 32;
+    const height = 32;
+    const borderWidth = 4;
+    const referenceRgba = buildReferenceRgbaWithClearBorder(width, height, borderWidth);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [128, 128, 128]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "bg-mismatch-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "bg-mismatch-black.png"),
+    });
+
+    await expect(
+      reconstructPipeline({
+        observationAPath: whitePath,
+        observationBPath: blackPath,
+        backgroundA: WHITE_BACKGROUND,
+        backgroundB: BLACK_BACKGROUND,
+        backgroundValidation: {
+          borderWidth,
+          threshold: 0.01,
+        },
+      }),
+    ).rejects.toThrow(PipelineError);
+
+    try {
+      await reconstructPipeline({
+        observationAPath: whitePath,
+        observationBPath: blackPath,
+        backgroundA: WHITE_BACKGROUND,
+        backgroundB: BLACK_BACKGROUND,
+        backgroundValidation: {
+          borderWidth,
+          threshold: 0.01,
+        },
+      });
+      expect.fail("Expected pipeline to throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(PipelineError);
+      const pipelineError = error as PipelineError;
+      expect(pipelineError.cause).toBeInstanceOf(BackgroundMismatchError);
+    }
+  });
+
+  it("does not run background validation when the option is omitted", async () => {
+    const width = 32;
+    const height = 32;
+    const borderWidth = 4;
+    const referenceRgba = buildReferenceRgbaWithClearBorder(width, height, borderWidth);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [128, 128, 128]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "bg-no-validation-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "bg-no-validation-black.png"),
+    });
+
+    const result = await reconstructPipeline({
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+    });
+
+    expect(result.alpha.width).toBe(width);
+    expect(result.alpha.height).toBe(height);
   });
 });

@@ -21,6 +21,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-009 | Use Float32Array and LinearImageData for linear RGB color processing | Accepted |
 | ADR-010 | Verification Strategy Using Property-Based Testing                   | Accepted |
 | ADR-011 | PNG Export Strategy                                                  | Accepted |
+| ADR-012 | Background Validation Before Inference                                 | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -244,3 +245,78 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 - **Rationale:** A dedicated export module keeps the conversion boundary clear,
   reuses the proven color conversion logic, and lets the public API focus on the
   single task of producing a PNG file from reconstructed data.
+
+## ADR-012: Background Validation Before Inference
+
+- **Status:** Accepted
+- **Context:** AlphaForge reconstruction assumes that the two background colors
+  `B1` and `B2` provided by the caller are exactly the colors used to render the
+  observations. Real-world validation has shown that AI-generated images often use
+  backgrounds that differ from the requested color values (for example, a
+  requested black background may be rendered as `[11,11,11]`). Feeding incorrect
+  colors into the Porter-Duff reconstruction equations produces alpha errors and
+  gray contamination in the output.
+
+  A possible response is to add an optional background inference module that
+  automatically replaces the caller's values with measured values. Before adding
+  such a module, AlphaForge needs a deterministic way to warn the caller that the
+  declared and measured colors disagree. Without this layer, inference would be
+  silently changing the mathematical assumptions of the pipeline, hiding the
+  root cause from the user and making debugging harder.
+
+- **Decision:**
+
+  - Add a dedicated background validation step in `src/validation/` that checks
+    whether the caller-provided background colors are consistent with the colors
+    measured on the image borders.
+  - The comparison must be performed in linear RGB space, because the
+    reconstruction mathematics operate in linear RGB and sRGB distance does not
+    reflect the physical error introduced into the equations.
+  - Validation is optional and explicit. It is not enabled by default. Callers
+    opt in to the validation and choose whether the pipeline rejects a mismatch.
+  - When validation is enabled and the mismatch exceeds a deterministic
+    threshold, the pipeline throws a typed `BackgroundMismatchError` and does
+    not continue with mathematically invalid assumptions.
+  - The validation layer reports the mismatch and explains that AI-generated
+    backgrounds may differ from the requested colors. It does not infer or
+    replace the caller's values.
+  - Background inference and replacement belongs to a future milestone
+    (Milestone 8.6) and will not be implemented here.
+
+- **Rejected Alternatives:**
+
+  - **Silent inference without validation:** Rejected because it would hide the
+    root cause from the caller, violate the principle of explicit behavior, and
+    make the pipeline harder to debug and test.
+  - **sRGB RGB distance comparison:** Rejected because raw sRGB distance does not
+    correspond to the error introduced into the linear RGB reconstruction
+    equations. The comparison must be performed in the same color space as the
+    mathematics.
+  - **Default validation on:** Rejected to preserve backward compatibility and to
+    keep the validation feature explicit. The caller must request background
+    validation.
+  - **Warning mode that continues silently:** Rejected for the default behavior.
+    A future warning mode may be added, but the initial default behavior is to
+    reject the mismatch so that invalid assumptions are not silently propagated.
+
+- **Consequences:**
+
+  **Positive:**
+
+  - Users receive a clear, typed error when their declared colors disagree with
+    the image content.
+  - The reconstruction core remains unchanged and mathematically correct.
+  - The validation layer creates a clean foundation for future optional
+    background inference.
+  - The comparison is deterministic and testable.
+
+  **Negative:**
+
+  - Callers must opt in to background validation and supply the correct colors.
+  - The threshold is an additional configurable parameter that must be
+    documented and tested.
+
+- **Rationale:** Validation is a safer first step than inference. It preserves the
+  mathematical correctness of the pipeline, gives users actionable feedback, and
+  keeps the architecture modular. A future inference module can reuse the same
+  measurement logic and decide whether replacement is appropriate.

@@ -1,5 +1,5 @@
 import { loadImage } from "../io/index.js";
-import { assertImagesValid } from "../validation/index.js";
+import { assertImagesValid, assertBackgroundColorsValid } from "../validation/index.js";
 import { srgbToLinear } from "../color/index.js";
 import { reconstructAlpha, reconstructForeground } from "../reconstruction/index.js";
 import { cleanup } from "../cleanup/index.js";
@@ -40,6 +40,17 @@ export async function reconstructPipeline(
     ]);
 
     assertImagesValid(imageA, imageB);
+
+    if (options.backgroundValidation !== undefined) {
+      assertBackgroundColorsValid({
+        imageA,
+        imageB,
+        backgroundA: options.backgroundA,
+        backgroundB: options.backgroundB,
+        borderWidth: options.backgroundValidation.borderWidth,
+        threshold: options.backgroundValidation.threshold,
+      });
+    }
 
     const linearA = srgbToLinear(imageA);
     const linearB = srgbToLinear(imageB);

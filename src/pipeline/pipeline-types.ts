@@ -56,6 +56,35 @@ export interface ReconstructPipelineOptions {
    * Optional deterministic cleanup stages.
    */
   readonly cleanup?: ReconstructPipelineCleanupOptions;
+
+  /**
+   * Optional background mismatch validation.
+   *
+   * When provided, the pipeline compares the declared background colors against
+   * the colors measured from the image borders in linear RGB space. If either
+   * observation exceeds the configured threshold, the pipeline throws a
+   * {@link BackgroundMismatchError} instead of continuing with invalid
+   * mathematical assumptions.
+   *
+   * The default threshold is an engineering default that may be refined by
+   * future benchmarking.
+   */
+  readonly backgroundValidation?: {
+    /**
+     * Border width in pixels to sample for each observation.
+     *
+     * Defaults to the library-wide default border width.
+     */
+    readonly borderWidth?: number;
+
+    /**
+     * Maximum acceptable linear RGB distance between declared and measured
+     * background colors.
+     *
+     * Defaults to the library-wide default mismatch threshold.
+     */
+    readonly threshold?: number;
+  };
 }
 
 /**
