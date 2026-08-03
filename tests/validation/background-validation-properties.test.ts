@@ -6,7 +6,10 @@ import {
 } from "../../src/validation/background-validation.js";
 import { createImageData } from "./test-image.js";
 
-function createImageArbitrary(width: number, height: number): fc.Arbitrary<ReturnType<typeof createImageData>> {
+function createImageArbitrary(
+  width: number,
+  height: number,
+): fc.Arbitrary<ReturnType<typeof createImageData>> {
   return fc
     .array(fc.integer({ min: 0, max: 255 }), {
       minLength: width * height * 4,
@@ -40,41 +43,53 @@ function linearColorArbitrary(): fc.Arbitrary<readonly [number, number, number]>
 describe("background validation property-based invariants", () => {
   it("is deterministic for identical inputs", () => {
     fc.assert(
-      fc.property(smallImageArbitrary(), smallImageArbitrary(), linearColorArbitrary(), linearColorArbitrary(), (imageA, imageB, backgroundA, backgroundB) => {
-        const options = {
-          imageA,
-          imageB,
-          backgroundA,
-          backgroundB,
-        };
-        const resultA = validateBackgroundColors(options);
-        const resultB = validateBackgroundColors(options);
+      fc.property(
+        smallImageArbitrary(),
+        smallImageArbitrary(),
+        linearColorArbitrary(),
+        linearColorArbitrary(),
+        (imageA, imageB, backgroundA, backgroundB) => {
+          const options = {
+            imageA,
+            imageB,
+            backgroundA,
+            backgroundB,
+          };
+          const resultA = validateBackgroundColors(options);
+          const resultB = validateBackgroundColors(options);
 
-        expect(resultA.isValid).toBe(resultB.isValid);
-        expect(resultA.distanceA).toBe(resultB.distanceA);
-        expect(resultA.distanceB).toBe(resultB.distanceB);
-        expect(resultA.measuredA.sampleCount).toBe(resultB.measuredA.sampleCount);
-        expect(resultA.measuredB.sampleCount).toBe(resultB.measuredB.sampleCount);
-      }),
+          expect(resultA.isValid).toBe(resultB.isValid);
+          expect(resultA.distanceA).toBe(resultB.distanceA);
+          expect(resultA.distanceB).toBe(resultB.distanceB);
+          expect(resultA.measuredA.sampleCount).toBe(resultB.measuredA.sampleCount);
+          expect(resultA.measuredB.sampleCount).toBe(resultB.measuredB.sampleCount);
+        },
+      ),
     );
   });
 
   it("does not mutate the input images", () => {
     fc.assert(
-      fc.property(smallImageArbitrary(), smallImageArbitrary(), linearColorArbitrary(), linearColorArbitrary(), (imageA, imageB, backgroundA, backgroundB) => {
-        const originalA = new Uint8Array(imageA.data);
-        const originalB = new Uint8Array(imageB.data);
+      fc.property(
+        smallImageArbitrary(),
+        smallImageArbitrary(),
+        linearColorArbitrary(),
+        linearColorArbitrary(),
+        (imageA, imageB, backgroundA, backgroundB) => {
+          const originalA = new Uint8Array(imageA.data);
+          const originalB = new Uint8Array(imageB.data);
 
-        validateBackgroundColors({
-          imageA,
-          imageB,
-          backgroundA,
-          backgroundB,
-        });
+          validateBackgroundColors({
+            imageA,
+            imageB,
+            backgroundA,
+            backgroundB,
+          });
 
-        expect(imageA.data).toEqual(originalA);
-        expect(imageB.data).toEqual(originalB);
-      }),
+          expect(imageA.data).toEqual(originalA);
+          expect(imageB.data).toEqual(originalB);
+        },
+      ),
     );
   });
 
@@ -109,19 +124,25 @@ describe("background validation property-based invariants", () => {
 
   it("produces distances in the valid range [0, sqrt(3)]", () => {
     fc.assert(
-      fc.property(smallImageArbitrary(), smallImageArbitrary(), linearColorArbitrary(), linearColorArbitrary(), (imageA, imageB, backgroundA, backgroundB) => {
-        const result = validateBackgroundColors({
-          imageA,
-          imageB,
-          backgroundA,
-          backgroundB,
-        });
+      fc.property(
+        smallImageArbitrary(),
+        smallImageArbitrary(),
+        linearColorArbitrary(),
+        linearColorArbitrary(),
+        (imageA, imageB, backgroundA, backgroundB) => {
+          const result = validateBackgroundColors({
+            imageA,
+            imageB,
+            backgroundA,
+            backgroundB,
+          });
 
-        expect(result.distanceA).toBeGreaterThanOrEqual(0);
-        expect(result.distanceA).toBeLessThanOrEqual(Math.sqrt(3));
-        expect(result.distanceB).toBeGreaterThanOrEqual(0);
-        expect(result.distanceB).toBeLessThanOrEqual(Math.sqrt(3));
-      }),
+          expect(result.distanceA).toBeGreaterThanOrEqual(0);
+          expect(result.distanceA).toBeLessThanOrEqual(Math.sqrt(3));
+          expect(result.distanceB).toBeGreaterThanOrEqual(0);
+          expect(result.distanceB).toBeLessThanOrEqual(Math.sqrt(3));
+        },
+      ),
     );
   });
 

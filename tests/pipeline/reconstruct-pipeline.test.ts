@@ -50,7 +50,8 @@ function buildReferenceRgbaWithClearBorder(
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const index = (y * width + x) * 4;
-      const onBorder = x < borderWidth || x >= width - borderWidth || y < borderWidth || y >= height - borderWidth;
+      const onBorder =
+        x < borderWidth || x >= width - borderWidth || y < borderWidth || y >= height - borderWidth;
 
       data[index] = 220;
       data[index + 1] = 40;

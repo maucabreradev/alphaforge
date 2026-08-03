@@ -55,4 +55,3 @@ export function constantForeground(
 export function constantAlpha(value: number): () => number {
   return () => value;
 }
-

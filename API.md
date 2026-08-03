@@ -102,13 +102,13 @@ Both color conversion functions throw `Error` when the input format or buffer di
 
 ### Pipeline
 
-| Name                             | Status | Source file                            | Re-export location                       | Description                                                             |
-| -------------------------------- | ------ | -------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
-| `reconstructPipeline`            | Public | `src/pipeline/reconstruct-pipeline.ts` | `src/pipeline/index.ts` → `src/index.ts` | Orchestrate the full reconstruction pipeline.                           |
-| `PipelineError`                  | Public | `src/pipeline/pipeline-errors.ts`      | `src/pipeline/index.ts` → `src/index.ts` | Error thrown when the reconstruction pipeline fails.                      |
-| `ReconstructPipelineOptions`     | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Options for `reconstructPipeline`.                                      |
-| `ReconstructPipelineResult`      | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Result of `reconstructPipeline`.                                        |
-| `ReconstructPipelineCleanupOptions` | Public | `src/pipeline/pipeline-types.ts`    | `src/pipeline/index.ts` → `src/index.ts` | Configuration for optional cleanup stages inside the pipeline.          |
+| Name                                | Status | Source file                            | Re-export location                       | Description                                                    |
+| ----------------------------------- | ------ | -------------------------------------- | ---------------------------------------- | -------------------------------------------------------------- |
+| `reconstructPipeline`               | Public | `src/pipeline/reconstruct-pipeline.ts` | `src/pipeline/index.ts` → `src/index.ts` | Orchestrate the full reconstruction pipeline.                  |
+| `PipelineError`                     | Public | `src/pipeline/pipeline-errors.ts`      | `src/pipeline/index.ts` → `src/index.ts` | Error thrown when the reconstruction pipeline fails.           |
+| `ReconstructPipelineOptions`        | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Options for `reconstructPipeline`.                             |
+| `ReconstructPipelineResult`         | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Result of `reconstructPipeline`.                               |
+| `ReconstructPipelineCleanupOptions` | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Configuration for optional cleanup stages inside the pipeline. |
 
 Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.
 

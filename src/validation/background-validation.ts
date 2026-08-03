@@ -102,11 +102,7 @@ function toLinearNormalized(channel: number): number {
   return srgbToLinearChannel(clamp(channel, 0, 255) / 255);
 }
 
-function samplePixel(
-  image: ImageData,
-  x: number,
-  y: number,
-): readonly [number, number, number] {
+function samplePixel(image: ImageData, x: number, y: number): readonly [number, number, number] {
   const index = (y * image.width + x) * image.channels;
   return [
     toLinearNormalized(image.data[index]),
@@ -160,7 +156,9 @@ function createAccumulator(): {
   };
 }
 
-function finalizeMeasurement(accumulator: ReturnType<typeof createAccumulator>): MeasuredBackgroundColor {
+function finalizeMeasurement(
+  accumulator: ReturnType<typeof createAccumulator>,
+): MeasuredBackgroundColor {
   const count = accumulator.count;
 
   if (count === 0) {
