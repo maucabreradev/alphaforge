@@ -1,0 +1,103 @@
+import type { AlphaChannelData, ForegroundImageData } from "../reconstruction/index.js";
+import type {
+  AlphaThresholdOptions,
+  MorphologyOptions,
+  NoiseRemovalOptions,
+} from "../cleanup/index.js";
+
+/**
+ * Configuration for optional cleanup stages inside the reconstruction pipeline.
+ *
+ * The pipeline supplies the alpha channel and foreground image after
+ * reconstruction, so callers only configure the stage-specific options.
+ */
+export interface ReconstructPipelineCleanupOptions {
+  /**
+   * Optional alpha thresholding stage.
+   */
+  readonly threshold?: AlphaThresholdOptions;
+
+  /**
+   * Optional noise removal stage.
+   */
+  readonly noiseRemoval?: NoiseRemovalOptions;
+
+  /**
+   * Optional morphological cleanup stage.
+   */
+  readonly morphology?: MorphologyOptions;
+}
+
+/**
+ * Options for the full reconstruction pipeline.
+ */
+export interface ReconstructPipelineOptions {
+  /**
+   * Path to the first observation image.
+   */
+  readonly observationAPath: string;
+
+  /**
+   * Path to the second observation image.
+   */
+  readonly observationBPath: string;
+
+  /**
+   * Known linear RGB background color used for observation A.
+   */
+  readonly backgroundA: readonly [number, number, number];
+
+  /**
+   * Known linear RGB background color used for observation B.
+   */
+  readonly backgroundB: readonly [number, number, number];
+
+  /**
+   * Optional deterministic cleanup stages.
+   */
+  readonly cleanup?: ReconstructPipelineCleanupOptions;
+
+  /**
+   * Optional background mismatch validation.
+   *
+   * When provided, the pipeline compares the declared background colors against
+   * the colors measured from the image borders in linear RGB space. If either
+   * observation exceeds the configured threshold, the pipeline throws a
+   * {@link BackgroundMismatchError} instead of continuing with invalid
+   * mathematical assumptions.
+   *
+   * The default threshold is an engineering default that may be refined by
+   * future benchmarking.
+   */
+  readonly backgroundValidation?: {
+    /**
+     * Border width in pixels to sample for each observation.
+     *
+     * Defaults to the library-wide default border width.
+     */
+    readonly borderWidth?: number;
+
+    /**
+     * Maximum acceptable linear RGB distance between declared and measured
+     * background colors.
+     *
+     * Defaults to the library-wide default mismatch threshold.
+     */
+    readonly threshold?: number;
+  };
+}
+
+/**
+ * Result of the full reconstruction pipeline.
+ */
+export interface ReconstructPipelineResult {
+  /**
+   * Reconstructed scalar alpha channel.
+   */
+  readonly alpha: AlphaChannelData;
+
+  /**
+   * Reconstructed linear RGB foreground image.
+   */
+  readonly foreground: ForegroundImageData;
+}
