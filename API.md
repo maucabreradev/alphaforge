@@ -79,4 +79,13 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 | `StructuringElementShape`   | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Structuring element shape: `square`, `disk`, or `cross`.          |
 | `Connectivity`              | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Connectivity for noise removal: `4` or `8`.                       |
 
+### Export
+
+| Name               | Status | Source file                   | Re-export location                     | Description                                    |
+| ------------------ | ------ | ----------------------------- | -------------------------------------- | ---------------------------------------------- |
+| `exportPng`        | Public | `src/export/export-png.ts`    | `src/export/index.ts` → `src/index.ts` | Export reconstructed image data to a PNG file. |
+| `ExportPngOptions` | Public | `src/export/export-types.ts`  | `src/export/index.ts` → `src/index.ts` | Options for `exportPng`.                       |
+| `ExportResult`     | Public | `src/export/export-types.ts`  | `src/export/index.ts` → `src/index.ts` | Result of a PNG export.                        |
+| `ExportError`      | Public | `src/export/export-errors.ts` | `src/export/index.ts` → `src/index.ts` | Error thrown when PNG export fails.            |
+
 Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.

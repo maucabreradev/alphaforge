@@ -43,3 +43,7 @@ export type {
   StructuringElementShape,
   Connectivity,
 } from "./cleanup/index.js";
+
+export { exportPng } from "./export/index.js";
+export { ExportError } from "./export/index.js";
+export type { ExportPngOptions, ExportResult } from "./export/index.js";

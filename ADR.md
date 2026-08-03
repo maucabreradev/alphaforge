@@ -20,6 +20,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-008 | Use a main/develop/feature branch workflow with squash merge         | Accepted |
 | ADR-009 | Use Float32Array and LinearImageData for linear RGB color processing | Accepted |
 | ADR-010 | Verification Strategy Using Property-Based Testing                   | Accepted |
+| ADR-011 | PNG Export Strategy                                                  | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -151,3 +152,95 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   - longer execution time
 
 - **Rationale:** Property-based testing aligns with AlphaForge's commitment to determinism, mathematical correctness, and production reliability. It provides a systematic way to verify that invariants hold across generated inputs, complementing the targeted coverage of unit and integration tests.
+
+## ADR-011: PNG Export Strategy
+
+- **Status:** Accepted
+- **Context:** AlphaForge currently reconstructs production-ready assets internally
+  using `ForegroundImageData` and `AlphaChannelData`. The final pipeline stage must
+  convert these mathematical representations into standard PNG assets.
+
+  PNG export introduces architectural concerns:
+
+  - where encoding responsibility belongs
+  - color conversion boundaries between linear RGB and sRGB
+  - dependency usage
+  - deterministic processing guarantees
+
+- **Decision:**
+
+  - PNG export will be implemented as a dedicated export module.
+  - The new module location will be `src/export/`.
+  - Sharp will be reused as the PNG encoder.
+  - Image loading and image exporting remain separate responsibilities.
+  - Export must not duplicate color science logic.
+  - The existing `linearToSrgb` conversion must be reused.
+  - Export produces standard RGBA8 PNG files.
+  - The initial public API will be path-based.
+  - Export operations are asynchronous because Sharp is asynchronous.
+
+  **Architectural Responsibilities:**
+
+  - `src/io/` is responsible for reading external images, decoding image formats,
+    and producing `ImageData`.
+  - `src/color/` is responsible for sRGB ↔ Linear RGB conversion and color
+    correctness.
+  - `src/reconstruction/` is responsible for mathematical alpha recovery and
+    foreground recovery.
+  - `src/cleanup/` is responsible for deterministic post-processing.
+  - `src/export/` is responsible for converting final reconstructed data into
+    PNG output and encoding PNG files.
+
+  **Public API Decision:**
+
+  The initial public API contract is:
+
+  ```ts
+  exportPng(options: ExportPngOptions): Promise<ExportResult>
+  ```
+
+  with the supporting types:
+
+  ```ts
+  interface ExportPngOptions {
+    readonly foreground: ForegroundImageData;
+    readonly alpha: AlphaChannelData;
+    readonly path: string;
+  }
+
+  interface ExportResult {
+    readonly path: string;
+    readonly bytes: number;
+  }
+  ```
+
+- **Rejected Alternatives:**
+
+  - **Buffer-only export:** Rejected because the current primary use case is
+    production asset generation, CLI compatibility is more important initially,
+    and additional APIs can be introduced later if justified.
+  - **Export combined with cleanup:** Rejected because cleanup and export have
+    different responsibilities and combining them would violate module
+    separation.
+  - **Custom PNG encoder:** Rejected because it adds unnecessary complexity,
+    duplicates existing dependency capabilities, and Sharp already exists as the
+    image backend.
+
+- **Consequences:**
+
+  **Positive:**
+
+  - small stable API
+  - minimal additional dependencies
+  - CLI friendly
+  - consistent with current architecture
+  - preserves separation of concerns
+
+  **Negative:**
+
+  - Sharp remains part of the implementation details
+  - future browser or WASM support may require another encoding layer
+
+- **Rationale:** A dedicated export module keeps the conversion boundary clear,
+  reuses the proven color conversion logic, and lets the public API focus on the
+  single task of producing a PNG file from reconstructed data.

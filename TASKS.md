@@ -65,7 +65,10 @@
 
 ## Milestone 8 — PNG Export
 
-- [ ] PNG exporter
+- [x] PNG export architecture
+- [x] PNG export specification
+- [x] PNG exporter implementation
+- [x] Export tests
 
 ---
 

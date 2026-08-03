@@ -9,6 +9,8 @@ import {
   ForegroundReconstructionError,
   cleanup,
   CleanupError,
+  exportPng,
+  ExportError,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -34,5 +36,10 @@ describe("alphaforge", () => {
   it("exports cleanup", () => {
     expect(typeof cleanup).toBe("function");
     expect(typeof CleanupError).toBe("function");
+  });
+
+  it("exports png export", () => {
+    expect(typeof exportPng).toBe("function");
+    expect(typeof ExportError).toBe("function");
   });
 });
