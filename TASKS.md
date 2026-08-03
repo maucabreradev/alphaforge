@@ -150,14 +150,34 @@
 - [x] API documentation
 - [x] Recommended usage workflows
 
-### 8.7.4 — Future Refinement Features
+### 8.7.4 — Refinement Quality Enhancement
 
-- [ ] Border median strategies
-- [ ] Histogram clustering
-- [ ] Alpha-aware analysis
-- [ ] Edge refinement
-- [ ] Halo reduction
-- [ ] Color decontamination
+#### Phase 1 — Background analysis strategies
+
+- [x] Border-median strategy
+- [x] Histogram-peak strategy
+- [x] Strategy-specific edge comparison
+- [x] Calibration tests
+- [x] Specification and API updates
+
+#### Phase 2 — Alpha edge refinement
+
+- [x] Alpha median filter
+
+#### Phase 3 — Alpha-aware background refinement
+
+- [x] Optional `alphaMask` in `analyzeBackground`
+- [x] Two-pass workflow integration test
+
+#### Phase 4 — Halo reduction and color decontamination
+
+- [x] Compositing-based color decontamination
+- [x] Halo reduction via alpha gating
+- [x] Golden-image regression fixtures
+
+#### Documentation
+
+- [x] ADR-016
 
 ---
 

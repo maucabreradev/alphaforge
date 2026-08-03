@@ -44,28 +44,48 @@ export const DEFAULT_BACKGROUND_ANALYSIS_REQUIRED_SAMPLE_COUNT = 100;
  */
 export const DEFAULT_BACKGROUND_ANALYSIS_RELIABILITY_THRESHOLD = 0.85;
 
-const SUPPORTED_STRATEGY: BackgroundAnalysisStrategy = "border-mean";
+/**
+ * Default number of histogram bins per color channel for the histogram-peak
+ * background analysis strategy.
+ */
+export const DEFAULT_BACKGROUND_ANALYSIS_HISTOGRAM_BINS = 32;
+
+/**
+ * Default threshold for the optional alpha mask. Samples are included only when
+ * their mask value is less than or equal to this value.
+ */
+export const DEFAULT_BACKGROUND_ANALYSIS_ALPHA_MASK_THRESHOLD = 0.1;
+
+const SUPPORTED_STRATEGIES: readonly BackgroundAnalysisStrategy[] = [
+  "border-mean",
+  "border-median",
+  "histogram-peak",
+];
 
 type Rgb = [number, number, number];
 
-type Accumulator = {
-  sums: Rgb;
-  squaredSums: Rgb;
-  mins: Rgb;
-  maxs: Rgb;
-  count: number;
+type AlphaMask = {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Float32Array;
 };
 
-type EdgeAccumulator = {
-  sums: Rgb;
-  count: number;
+type BorderSamples = {
+  samples: Rgb[];
+  edges: {
+    top: Rgb[];
+    bottom: Rgb[];
+    left: Rgb[];
+    right: Rgb[];
+  };
 };
 
-type EdgeStats = {
-  top: EdgeAccumulator;
-  bottom: EdgeAccumulator;
-  left: EdgeAccumulator;
-  right: EdgeAccumulator;
+type BorderStatistics = {
+  background: Rgb;
+  variance: Rgb;
+  range: Rgb;
+  sampleCount: number;
+  edgeDistance: number;
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -87,115 +107,12 @@ function samplePixel(image: ImageData, x: number, y: number): Rgb {
   ];
 }
 
-function createAccumulator(): Accumulator {
-  return {
-    sums: [0, 0, 0],
-    squaredSums: [0, 0, 0],
-    mins: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
-    maxs: [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY],
-    count: 0,
-  };
-}
-
-function createEdgeAccumulator(): EdgeAccumulator {
-  return {
-    sums: [0, 0, 0],
-    count: 0,
-  };
-}
-
-function addSample(accumulator: Accumulator, color: Rgb): void {
-  accumulator.sums[0] += color[0];
-  accumulator.sums[1] += color[1];
-  accumulator.sums[2] += color[2];
-
-  accumulator.squaredSums[0] += color[0] * color[0];
-  accumulator.squaredSums[1] += color[1] * color[1];
-  accumulator.squaredSums[2] += color[2] * color[2];
-
-  accumulator.mins[0] = Math.min(accumulator.mins[0], color[0]);
-  accumulator.mins[1] = Math.min(accumulator.mins[1], color[1]);
-  accumulator.mins[2] = Math.min(accumulator.mins[2], color[2]);
-
-  accumulator.maxs[0] = Math.max(accumulator.maxs[0], color[0]);
-  accumulator.maxs[1] = Math.max(accumulator.maxs[1], color[1]);
-  accumulator.maxs[2] = Math.max(accumulator.maxs[2], color[2]);
-
-  accumulator.count += 1;
-}
-
-function addEdgeSample(edge: EdgeAccumulator, color: Rgb): void {
-  edge.sums[0] += color[0];
-  edge.sums[1] += color[1];
-  edge.sums[2] += color[2];
-  edge.count += 1;
-}
-
-function finalizeMean(accumulator: Accumulator, count: number): Rgb {
-  if (count === 0) {
-    return [0, 0, 0];
-  }
-
-  return [accumulator.sums[0] / count, accumulator.sums[1] / count, accumulator.sums[2] / count];
-}
-
-function finalizeVariance(accumulator: Accumulator, mean: Rgb, count: number): Rgb {
-  if (count === 0) {
-    return [0, 0, 0];
-  }
-
-  return [
-    Math.max(0, accumulator.squaredSums[0] / count - mean[0] * mean[0]),
-    Math.max(0, accumulator.squaredSums[1] / count - mean[1] * mean[1]),
-    Math.max(0, accumulator.squaredSums[2] / count - mean[2] * mean[2]),
-  ];
-}
-
-function finalizeRange(accumulator: Accumulator, count: number): Rgb {
-  if (count === 0) {
-    return [0, 0, 0];
-  }
-
-  return [
-    accumulator.maxs[0] - accumulator.mins[0],
-    accumulator.maxs[1] - accumulator.mins[1],
-    accumulator.maxs[2] - accumulator.mins[2],
-  ];
-}
-
-function finalizeEdgeMean(edge: EdgeAccumulator, fallback: Rgb): Rgb {
-  if (edge.count === 0) {
-    return fallback;
-  }
-
-  return [edge.sums[0] / edge.count, edge.sums[1] / edge.count, edge.sums[2] / edge.count];
-}
-
 function linearRgbDistance(a: Rgb, b: Rgb): number {
   const dr = a[0] - b[0];
   const dg = a[1] - b[1];
   const db = a[2] - b[2];
 
   return Math.sqrt(dr * dr + dg * dg + db * db);
-}
-
-function maxEdgeDistance(edgeStats: EdgeStats, mean: Rgb): number {
-  const means: Rgb[] = [
-    finalizeEdgeMean(edgeStats.top, mean),
-    finalizeEdgeMean(edgeStats.bottom, mean),
-    finalizeEdgeMean(edgeStats.left, mean),
-    finalizeEdgeMean(edgeStats.right, mean),
-  ];
-
-  let maxDistance = 0;
-
-  for (let i = 0; i < means.length; i += 1) {
-    for (let j = i + 1; j < means.length; j += 1) {
-      maxDistance = Math.max(maxDistance, linearRgbDistance(means[i], means[j]));
-    }
-  }
-
-  return maxDistance;
 }
 
 function effectiveBorderWidth(image: ImageData, requestedWidth: number): number {
@@ -207,42 +124,56 @@ function effectiveBorderWidth(image: ImageData, requestedWidth: number): number 
   return clamp(requestedWidth, 1, maxAllowed);
 }
 
-function sampleWholeImage(image: ImageData): { accumulator: Accumulator; edgeStats: EdgeStats } {
-  const accumulator = createAccumulator();
-  const edgeStats: EdgeStats = {
-    top: createEdgeAccumulator(),
-    bottom: createEdgeAccumulator(),
-    left: createEdgeAccumulator(),
-    right: createEdgeAccumulator(),
+function isMaskSampleIncluded(mask: AlphaMask, x: number, y: number, threshold: number): boolean {
+  return mask.data[y * mask.width + x] <= threshold;
+}
+
+function collectWholeImageSamples(
+  image: ImageData,
+  mask: AlphaMask | undefined,
+  maskThreshold: number,
+): BorderSamples {
+  const samples: Rgb[] = [];
+  const edges = {
+    top: [] as Rgb[],
+    bottom: [] as Rgb[],
+    left: [] as Rgb[],
+    right: [] as Rgb[],
   };
 
   for (let y = 0; y < image.height; y += 1) {
     for (let x = 0; x < image.width; x += 1) {
+      if (mask !== undefined && !isMaskSampleIncluded(mask, x, y, maskThreshold)) {
+        continue;
+      }
+
       const color = samplePixel(image, x, y);
-      addSample(accumulator, color);
+      samples.push(color);
 
       // When the border consumes the entire image, every edge is the whole
       // image and the edge distance is zero.
-      addEdgeSample(edgeStats.top, color);
-      addEdgeSample(edgeStats.bottom, color);
-      addEdgeSample(edgeStats.left, color);
-      addEdgeSample(edgeStats.right, color);
+      edges.top.push(color);
+      edges.bottom.push(color);
+      edges.left.push(color);
+      edges.right.push(color);
     }
   }
 
-  return { accumulator, edgeStats };
+  return { samples, edges };
 }
 
-function sampleBorderEdges(
+function collectBorderEdgeSamples(
   image: ImageData,
   borderWidth: number,
-): { accumulator: Accumulator; edgeStats: EdgeStats } {
-  const accumulator = createAccumulator();
-  const edgeStats: EdgeStats = {
-    top: createEdgeAccumulator(),
-    bottom: createEdgeAccumulator(),
-    left: createEdgeAccumulator(),
-    right: createEdgeAccumulator(),
+  mask: AlphaMask | undefined,
+  maskThreshold: number,
+): BorderSamples {
+  const samples: Rgb[] = [];
+  const edges = {
+    top: [] as Rgb[],
+    bottom: [] as Rgb[],
+    left: [] as Rgb[],
+    right: [] as Rgb[],
   };
 
   const width = image.width;
@@ -255,66 +186,293 @@ function sampleBorderEdges(
   // Top and bottom edges, including corners.
   for (let y = 0; y < borderWidth; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const topColor = samplePixel(image, x, topY + y);
-      addSample(accumulator, topColor);
-      addEdgeSample(edgeStats.top, topColor);
+      const topX = x;
+      const topPixelY = topY + y;
+      if (mask === undefined || isMaskSampleIncluded(mask, topX, topPixelY, maskThreshold)) {
+        const topColor = samplePixel(image, topX, topPixelY);
+        samples.push(topColor);
+        edges.top.push(topColor);
+      }
 
-      const bottomColor = samplePixel(image, x, bottomY + y);
-      addSample(accumulator, bottomColor);
-      addEdgeSample(edgeStats.bottom, bottomColor);
+      const bottomPixelY = bottomY + y;
+      if (mask === undefined || isMaskSampleIncluded(mask, x, bottomPixelY, maskThreshold)) {
+        const bottomColor = samplePixel(image, x, bottomPixelY);
+        samples.push(bottomColor);
+        edges.bottom.push(bottomColor);
+      }
     }
   }
 
   // Left and right edges, excluding corners.
   for (let y = borderWidth; y < height - borderWidth; y += 1) {
     for (let x = 0; x < borderWidth; x += 1) {
-      const leftColor = samplePixel(image, leftX + x, y);
-      addSample(accumulator, leftColor);
-      addEdgeSample(edgeStats.left, leftColor);
+      const leftPixelX = leftX + x;
+      if (mask === undefined || isMaskSampleIncluded(mask, leftPixelX, y, maskThreshold)) {
+        const leftColor = samplePixel(image, leftPixelX, y);
+        samples.push(leftColor);
+        edges.left.push(leftColor);
+      }
 
-      const rightColor = samplePixel(image, rightX + x, y);
-      addSample(accumulator, rightColor);
-      addEdgeSample(edgeStats.right, rightColor);
+      const rightPixelX = rightX + x;
+      if (mask === undefined || isMaskSampleIncluded(mask, rightPixelX, y, maskThreshold)) {
+        const rightColor = samplePixel(image, rightPixelX, y);
+        samples.push(rightColor);
+        edges.right.push(rightColor);
+      }
     }
   }
 
-  return { accumulator, edgeStats };
+  return { samples, edges };
+}
+
+function collectBorderSamples(
+  image: ImageData,
+  borderWidth: number,
+  mask: AlphaMask | undefined,
+  maskThreshold: number,
+): BorderSamples {
+  const effective = effectiveBorderWidth(image, borderWidth);
+
+  if (effective * 2 >= Math.min(image.width, image.height)) {
+    return collectWholeImageSamples(image, mask, maskThreshold);
+  }
+
+  return collectBorderEdgeSamples(image, effective, mask, maskThreshold);
+}
+
+function computeMean(samples: Rgb[]): Rgb | undefined {
+  const count = samples.length;
+  if (count === 0) {
+    return undefined;
+  }
+
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+
+  for (const sample of samples) {
+    sumR += sample[0];
+    sumG += sample[1];
+    sumB += sample[2];
+  }
+
+  return [sumR / count, sumG / count, sumB / count];
+}
+
+function computeMedian(samples: Rgb[]): Rgb | undefined {
+  const count = samples.length;
+  if (count === 0) {
+    return undefined;
+  }
+
+  const red = new Float64Array(count);
+  const green = new Float64Array(count);
+  const blue = new Float64Array(count);
+
+  for (let i = 0; i < count; i += 1) {
+    const sample = samples[i];
+    red[i] = sample[0];
+    green[i] = sample[1];
+    blue[i] = sample[2];
+  }
+
+  red.sort();
+  green.sort();
+  blue.sort();
+
+  const median = (sorted: Float64Array): number => {
+    const n = sorted.length;
+    if (n % 2 === 1) {
+      return sorted[(n - 1) / 2];
+    }
+    return (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  };
+
+  return [median(red), median(green), median(blue)];
+}
+
+function computePopulationVariance(samples: Rgb[], mean: Rgb): Rgb {
+  const count = samples.length;
+  if (count === 0) {
+    return [0, 0, 0];
+  }
+
+  let sumSqR = 0;
+  let sumSqG = 0;
+  let sumSqB = 0;
+
+  for (const sample of samples) {
+    const dr = sample[0] - mean[0];
+    const dg = sample[1] - mean[1];
+    const db = sample[2] - mean[2];
+    sumSqR += dr * dr;
+    sumSqG += dg * dg;
+    sumSqB += db * db;
+  }
+
+  return [Math.max(0, sumSqR / count), Math.max(0, sumSqG / count), Math.max(0, sumSqB / count)];
+}
+
+function computeRange(samples: Rgb[]): Rgb {
+  if (samples.length === 0) {
+    return [0, 0, 0];
+  }
+
+  let minR = samples[0][0];
+  let minG = samples[0][1];
+  let minB = samples[0][2];
+  let maxR = samples[0][0];
+  let maxG = samples[0][1];
+  let maxB = samples[0][2];
+
+  for (let i = 1; i < samples.length; i += 1) {
+    const sample = samples[i];
+    minR = Math.min(minR, sample[0]);
+    minG = Math.min(minG, sample[1]);
+    minB = Math.min(minB, sample[2]);
+    maxR = Math.max(maxR, sample[0]);
+    maxG = Math.max(maxG, sample[1]);
+    maxB = Math.max(maxB, sample[2]);
+  }
+
+  return [maxR - minR, maxG - minG, maxB - minB];
+}
+
+function computeMaxEdgeDistance(edgeCenters: readonly (Rgb | undefined)[]): number {
+  const definedCenters = edgeCenters.filter((center): center is Rgb => center !== undefined);
+
+  if (definedCenters.length < 2) {
+    return 0;
+  }
+
+  let maxDistance = 0;
+
+  for (let i = 0; i < definedCenters.length; i += 1) {
+    for (let j = i + 1; j < definedCenters.length; j += 1) {
+      maxDistance = Math.max(maxDistance, linearRgbDistance(definedCenters[i], definedCenters[j]));
+    }
+  }
+
+  return maxDistance;
+}
+
+function estimateByMean(samples: BorderSamples): BorderStatistics {
+  const background = computeMean(samples.samples) ?? [0, 0, 0];
+  const variance = computePopulationVariance(samples.samples, background);
+  const range = computeRange(samples.samples);
+
+  const edgeMeans = [
+    computeMean(samples.edges.top),
+    computeMean(samples.edges.bottom),
+    computeMean(samples.edges.left),
+    computeMean(samples.edges.right),
+  ];
+
+  return {
+    background,
+    variance,
+    range,
+    sampleCount: samples.samples.length,
+    edgeDistance: computeMaxEdgeDistance(edgeMeans),
+  };
+}
+
+function estimateByMedian(samples: BorderSamples): BorderStatistics {
+  const background = computeMedian(samples.samples) ?? [0, 0, 0];
+  const variance = computePopulationVariance(samples.samples, background);
+  const range = computeRange(samples.samples);
+
+  const edgeMedians = [
+    computeMedian(samples.edges.top),
+    computeMedian(samples.edges.bottom),
+    computeMedian(samples.edges.left),
+    computeMedian(samples.edges.right),
+  ];
+
+  return {
+    background,
+    variance,
+    range,
+    sampleCount: samples.samples.length,
+    edgeDistance: computeMaxEdgeDistance(edgeMedians),
+  };
+}
+
+function estimateByHistogramPeak(samples: BorderSamples, binsPerChannel: number): BorderStatistics {
+  const sampleCount = samples.samples.length;
+  const binCount = binsPerChannel * binsPerChannel * binsPerChannel;
+  const histogram = new Uint32Array(binCount);
+  const binSumsR = new Float64Array(binCount);
+  const binSumsG = new Float64Array(binCount);
+  const binSumsB = new Float64Array(binCount);
+
+  for (const sample of samples.samples) {
+    const rBin = Math.min(binsPerChannel - 1, Math.floor(sample[0] * binsPerChannel));
+    const gBin = Math.min(binsPerChannel - 1, Math.floor(sample[1] * binsPerChannel));
+    const bBin = Math.min(binsPerChannel - 1, Math.floor(sample[2] * binsPerChannel));
+    const index = (rBin * binsPerChannel + gBin) * binsPerChannel + bBin;
+
+    histogram[index] += 1;
+    binSumsR[index] += sample[0];
+    binSumsG[index] += sample[1];
+    binSumsB[index] += sample[2];
+  }
+
+  let peakIndex = 0;
+  let peakCount = histogram[0];
+  for (let i = 1; i < binCount; i += 1) {
+    if (histogram[i] > peakCount) {
+      peakCount = histogram[i];
+      peakIndex = i;
+    }
+  }
+
+  const background: Rgb =
+    peakCount === 0
+      ? [0, 0, 0]
+      : [
+          binSumsR[peakIndex] / peakCount,
+          binSumsG[peakIndex] / peakCount,
+          binSumsB[peakIndex] / peakCount,
+        ];
+
+  const variance = computePopulationVariance(samples.samples, background);
+  const range = computeRange(samples.samples);
+
+  const edgeMeans = [
+    computeMean(samples.edges.top),
+    computeMean(samples.edges.bottom),
+    computeMean(samples.edges.left),
+    computeMean(samples.edges.right),
+  ];
+
+  return {
+    background,
+    variance,
+    range,
+    sampleCount,
+    edgeDistance: computeMaxEdgeDistance(edgeMeans),
+  };
 }
 
 function analyzeBorder(
   image: ImageData,
   borderWidth: number,
-): {
-  mean: Rgb;
-  variance: Rgb;
-  range: Rgb;
-  sampleCount: number;
-  edgeDistance: number;
-} {
-  const width = effectiveBorderWidth(image, borderWidth);
+  strategy: BackgroundAnalysisStrategy,
+  histogramBins: number,
+  mask: AlphaMask | undefined,
+  maskThreshold: number,
+): BorderStatistics {
+  const samples = collectBorderSamples(image, borderWidth, mask, maskThreshold);
 
-  let result: { accumulator: Accumulator; edgeStats: EdgeStats };
-
-  if (width * 2 >= Math.min(image.width, image.height)) {
-    result = sampleWholeImage(image);
-  } else {
-    result = sampleBorderEdges(image, width);
+  switch (strategy) {
+    case "border-mean":
+      return estimateByMean(samples);
+    case "border-median":
+      return estimateByMedian(samples);
+    case "histogram-peak":
+      return estimateByHistogramPeak(samples, histogramBins);
   }
-
-  const { accumulator, edgeStats } = result;
-  const count = accumulator.count;
-  const mean = finalizeMean(accumulator, count);
-  const variance = finalizeVariance(accumulator, mean, count);
-  const range = finalizeRange(accumulator, count);
-  const edgeDistance = maxEdgeDistance(edgeStats, mean);
-
-  return {
-    mean,
-    variance,
-    range,
-    sampleCount: count,
-    edgeDistance,
-  };
 }
 
 function assertValidImageData(image: ImageData): void {
@@ -341,6 +499,50 @@ function assertValidImageData(image: ImageData): void {
   }
 }
 
+function assertValidStrategy(strategy: BackgroundAnalysisStrategy): void {
+  if (!SUPPORTED_STRATEGIES.includes(strategy)) {
+    throw new Error(
+      `Unsupported background analysis strategy "${strategy}". Supported strategies are ${SUPPORTED_STRATEGIES.join(", ")}.`,
+    );
+  }
+}
+
+function assertValidHistogramBins(bins: number): void {
+  if (!Number.isInteger(bins) || bins < 2) {
+    throw new Error(`histogramBins must be an integer >= 2, got ${bins}.`);
+  }
+}
+
+function assertValidAlphaMask(mask: AlphaMask, image: ImageData): void {
+  if (!Number.isInteger(mask.width) || mask.width !== image.width) {
+    throw new Error(`alphaMask width (${mask.width}) must match image width (${image.width}).`);
+  }
+
+  if (!Number.isInteger(mask.height) || mask.height !== image.height) {
+    throw new Error(`alphaMask height (${mask.height}) must match image height (${image.height}).`);
+  }
+
+  const expectedLength = mask.width * mask.height;
+  if (mask.data.length !== expectedLength) {
+    throw new Error(
+      `alphaMask data length ${mask.data.length} does not match expected ${expectedLength}.`,
+    );
+  }
+
+  for (let i = 0; i < expectedLength; i += 1) {
+    const value = mask.data[i];
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new Error(`alphaMask value at index ${i} is outside the valid range [0, 1].`);
+    }
+  }
+}
+
+function assertValidAlphaMaskThreshold(threshold: number): void {
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+    throw new Error(`alphaMaskThreshold must be in [0, 1], got ${threshold}.`);
+  }
+}
+
 /**
  * Analyze an image border to estimate the background color and its reliability.
  *
@@ -348,7 +550,7 @@ function assertValidImageData(image: ImageData): void {
  * not load files, decode images, or modify the input. The image path is ignored.
  *
  * @param image - The RGBA8 image to analyze.
- * @param options - Optional border width and analysis strategy.
+ * @param options - Optional border width, analysis strategy, histogram bins, and alpha mask.
  * @returns A structured background analysis result.
  */
 export function analyzeBackground(
@@ -357,22 +559,30 @@ export function analyzeBackground(
 ): BackgroundAnalysisResult {
   assertValidImageData(image);
 
-  const strategy = options.strategy ?? SUPPORTED_STRATEGY;
-
-  if (strategy !== SUPPORTED_STRATEGY) {
-    throw new Error(
-      `Unsupported background analysis strategy "${strategy}". Phase 8.7.2 supports "${SUPPORTED_STRATEGY}" only.`,
-    );
-  }
+  const strategy = options.strategy ?? "border-mean";
+  assertValidStrategy(strategy);
 
   const borderWidth = options.borderWidth ?? DEFAULT_BACKGROUND_ANALYSIS_BORDER_WIDTH;
-  const {
-    mean: background,
-    variance,
-    range,
-    sampleCount,
-    edgeDistance,
-  } = analyzeBorder(image, borderWidth);
+  const histogramBins = options.histogramBins ?? DEFAULT_BACKGROUND_ANALYSIS_HISTOGRAM_BINS;
+  assertValidHistogramBins(histogramBins);
+
+  const alphaMask = options.alphaMask;
+  if (alphaMask !== undefined) {
+    assertValidAlphaMask(alphaMask, image);
+  }
+
+  const alphaMaskThreshold =
+    options.alphaMaskThreshold ?? DEFAULT_BACKGROUND_ANALYSIS_ALPHA_MASK_THRESHOLD;
+  assertValidAlphaMaskThreshold(alphaMaskThreshold);
+
+  const { background, variance, range, sampleCount, edgeDistance } = analyzeBorder(
+    image,
+    borderWidth,
+    strategy,
+    histogramBins,
+    alphaMask,
+    alphaMaskThreshold,
+  );
 
   const averageVariance = (variance[0] + variance[1] + variance[2]) / 3;
 
@@ -392,6 +602,12 @@ export function analyzeBackground(
   if (sampleScore < 1) {
     concerns.push(
       `The sampled border region is too small for a reliable background estimate (sampleCount=${sampleCount}, required=${DEFAULT_BACKGROUND_ANALYSIS_REQUIRED_SAMPLE_COUNT}).`,
+    );
+  }
+
+  if (alphaMask !== undefined && sampleCount === 0) {
+    concerns.push(
+      "The alpha mask excluded all border samples; no background color could be estimated.",
     );
   }
 

@@ -54,6 +54,11 @@ export type { ReconstructForegroundOptions, ForegroundImageData } from "./recons
 
 export { cleanup } from "./cleanup/index.js";
 export { CleanupError } from "./cleanup/index.js";
+export {
+  decontaminateForeground,
+  DEFAULT_DECONTAMINATION_STRENGTH,
+  DEFAULT_DECONTAMINATION_DISTANCE_THRESHOLD,
+} from "./cleanup/index.js";
 export type {
   CleanupOptions,
   CleanupResult,
@@ -63,6 +68,7 @@ export type {
   StructuringElementOptions,
   StructuringElementShape,
   Connectivity,
+  ColorDecontaminationOptions,
 } from "./cleanup/index.js";
 
 export { exportPng } from "./export/index.js";

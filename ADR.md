@@ -25,6 +25,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-013 | Core Freeze                                                          | Accepted |
 | ADR-014 | Public API Freeze                                                    | Accepted |
 | ADR-015 | Refinement Layer Architecture                                        | Accepted |
+| ADR-016 | Refinement Quality Enhancement — Phase 8.7.4                         | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -579,3 +580,88 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   Starting with a minimal `border-mean` strategy and a result model keeps the
   change small, observable, and aligned with the project's determinism and
   explicitness principles.
+
+## ADR-016: Refinement Quality Enhancement — Phase 8.7.4
+
+- **Status:** Accepted
+- **Context:** Phase 8.7.4 (Milestone 8.7) aims to improve reconstructed
+  transparent image quality without modifying the frozen reconstruction core
+  (`reconstructAlpha`, `reconstructForeground`, and the default
+  `reconstructPipeline`). The milestone introduced two classes of improvements:
+  better background color estimation from input observations, and cleanup of the
+  reconstructed foreground edges. Before implementation, the project needed to
+  decide where each improvement belongs architecturally, what algorithms are
+  acceptable under the constitution, and how the public API surface should evolve.
+- **Decision:**
+  - Extend the existing `src/refinement/` module for input-side analysis and the
+    existing `src/cleanup/` module for output-side refinement. Do not introduce
+    a separate `src/post-processing/` module.
+  - Add `border-median` and `histogram-peak` strategies to `analyzeBackground()`
+    as pluggable, deterministic estimators. The default strategy remains
+    `border-mean` so existing behavior is unchanged.
+  - Add an optional `alphaMask` field to `BackgroundAnalysisOptions` so callers
+    can perform a two-pass workflow: reconstruct an initial alpha, then refine
+    the background estimate by excluding foreground pixels from the border.
+  - Add `decontaminateForeground()` to `src/cleanup/` and expose it through the
+    cleanup pipeline as an optional `colorDecontamination` stage. The stage
+    requires a foreground image and uses the cleaned alpha channel to gate the
+    correction.
+  - Use a subtraction-based color-decontamination model:
+    ```
+    attenuation = max(0, 1 - distance(F, B) / distanceThreshold)
+    F' = clamp(F - strength * alpha * (1 - alpha) * B * attenuation, 0, 1)
+    ```
+    The `alpha * (1 - alpha)` term gates the correction to semi-transparent edge
+    pixels, and the attenuation term preserves real foreground colors that are
+    far from the background color.
+  - Keep the frozen reconstruction core unchanged. All new features are
+    optional and sit above or beside the core.
+  - Add property-based and regression tests for every new capability, including
+    synthetic golden-image regression fixtures for flat background, noisy
+    background, transparent edges, glow/particle edges, and thin detail edges.
+- **Rejected Alternatives:**
+  - **Creating a new `src/post-processing/` module:** Rejected because it would
+    fragment the output-side refinement responsibility. Cleanup already owns
+    deterministic alpha refinement; extending it to include foreground color
+    decontamination keeps the architecture cohesive.
+  - **Projection-based color decontamination:** Rejected because projecting
+    foreground colors onto a plane away from the background color can
+    arbitrarily distort real foreground colors. The subtraction-based model with
+    distance attenuation is simpler and preserves legitimate foreground colors.
+  - **Applying decontamination to fully transparent or fully opaque pixels:**
+    Rejected because those pixels are either invisible or already solid. The
+    alpha gating term restricts the correction to the semi-transparent halo
+    region.
+  - **Exposing `alphaMask` as a standalone public type or function:** Rejected
+    for the first iteration. The mask is accepted as an inline option so the
+    two-pass workflow can be validated before deciding whether a higher-level
+    wrapper is warranted.
+  - **Modifying `reconstructPipeline()` to accept an optional mask or
+    decontamination configuration:** Rejected because it would couple the frozen
+    pipeline to optional Refinement/Cleanup details. Callers compose the new
+    stages explicitly.
+- **Consequences:**
+  **Positive:**
+  - The frozen reconstruction core remains unchanged and mathematically
+    correct.
+  - Background estimation is more robust to foreground objects touching the
+    border and to noisy/textured backgrounds.
+  - Foreground edges can be cleaned of background color spill without machine
+    learning or heuristic chroma-keying.
+  - All new features are optional, deterministic, and covered by tests.
+  - The architecture remains consistent: input analysis in Refinement, output
+    refinement in Cleanup.
+
+  **Negative:**
+  - The two-pass workflow requires callers to orchestrate reconstruction and
+    analysis manually. A convenience wrapper may be added later if the pattern
+    proves valuable.
+  - The `colorDecontamination` strength and distance-threshold defaults are
+    calibrated for common cases; callers may need to tune them for unusual
+    backgrounds.
+
+- **Rationale:** Extending the existing Refinement and Cleanup layers keeps the
+  architecture coherent while the new algorithms respect the project's
+  deterministic, explainable, and non-ML constraints. The alpha-gated, distance
+  attenuated decontamination model is a conservative, mathematically transparent
+  first step for halo reduction.

@@ -9,6 +9,9 @@ import {
   ForegroundReconstructionError,
   cleanup,
   CleanupError,
+  decontaminateForeground,
+  DEFAULT_DECONTAMINATION_STRENGTH,
+  DEFAULT_DECONTAMINATION_DISTANCE_THRESHOLD,
   exportPng,
   ExportError,
   measureBackgroundColor,
@@ -28,6 +31,7 @@ import type {
   BackgroundAnalysisOptions,
   BackgroundAnalysisResult,
   BackgroundAnalysisStrategy,
+  ColorDecontaminationOptions,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -53,6 +57,19 @@ describe("alphaforge", () => {
   it("exports cleanup", () => {
     expect(typeof cleanup).toBe("function");
     expect(typeof CleanupError).toBe("function");
+    expect(typeof decontaminateForeground).toBe("function");
+    expect(typeof DEFAULT_DECONTAMINATION_STRENGTH).toBe("number");
+    expect(typeof DEFAULT_DECONTAMINATION_DISTANCE_THRESHOLD).toBe("number");
+  });
+
+  it("exports cleanup type surface", () => {
+    const options: ColorDecontaminationOptions = {
+      background: [1, 1, 1],
+      strength: 0.5,
+      distanceThreshold: 0.2,
+    };
+
+    expect(options.background).toEqual([1, 1, 1]);
   });
 
   it("exports png export", () => {

@@ -68,6 +68,8 @@ The deterministic reconstruction pipeline is implemented and tested: image loadi
 
 The Refinement Engine is implemented as an optional layer above the frozen core. Its first capability, deterministic background analysis via `analyzeBackground()`, is now implemented, calibrated, documented, and exposed through the public API in `API.md` and `src/index.ts`.
 
+Milestone 8.7.4 — Refinement Quality Enhancement is complete. It added the `border-median` and `histogram-peak` background analysis strategies, optional `alphaMask` support for two-pass background refinement, the `alphaMedianFilter` cleanup stage, and `decontaminateForeground` / `colorDecontamination` for alpha-gated halo reduction. All new features are optional and sit above the frozen core.
+
 ---
 
 # Milestones
@@ -88,6 +90,7 @@ The following milestones are complete:
 - Core Stabilization / Core Freeze: frozen Core API and mathematical reconstruction engine.
 - Refinement Engine (internal): deterministic background analysis via `analyzeBackground()`.
 - Refinement Engine Public API Stabilization: background analysis exposed as a public API.
+- Refinement Quality Enhancement (Milestone 8.7.4): background analysis strategies, alpha-aware sampling, alpha median filtering, and color decontamination.
 
 The active milestone is **Milestone 9 — CLI**, which provides command-line access to the public API.
 
@@ -185,7 +188,7 @@ Future versions may include additional deterministic processing modules, includi
 - Automatic quality reports
 - Image alignment verification
 - Advanced cleanup filters
-- Additional Refinement strategies (border-median, alpha-aware analysis, edge refinement, halo reduction, color decontamination)
+- Additional Refinement strategies (edge refinement)
 - Asset optimization
 - WebAssembly support
 - GPU acceleration

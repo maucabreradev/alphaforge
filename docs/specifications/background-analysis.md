@@ -69,11 +69,13 @@ Background Analysis MUST NOT:
 
 ---
 
-## 4. Scope of Phase 8.7.2
+## 4. Scope
 
 **(Normative)**
 
-Phase 8.7.2 provides the first Background Analysis implementation.
+Phase 8.7.2 provided the first Background Analysis implementation. Phase 8.7.4
+extends the available strategies while keeping the same deterministic sampling,
+confidence model, and result structure.
 
 The following capabilities are in scope:
 
@@ -82,19 +84,28 @@ The following capabilities are in scope:
 - **Linear RGB analysis** — sampled pixels are converted from sRGB to linear
   RGB before any statistical computation.
 - **Mean background estimation** — the dominant background color is estimated
-  as the mean of the sampled border pixels.
+  as the mean of the sampled border pixels (`border-mean`).
+- **Median background estimation** — the dominant background color is estimated
+  as the per-channel median of the sampled border pixels (`border-median`). This
+  is more robust to a small number of foreground pixels contaminating the border.
+- **Histogram-peak background estimation** — the dominant background color is
+  estimated as the mean of the samples in the most populated histogram bin
+  (`histogram-peak`). This is useful for noisy or weakly textured backgrounds.
 - **Per-channel variance** — population variance is reported for each linear RGB
   channel.
 - **Per-channel range** — minimum and maximum values are reported for each
   linear RGB channel.
 - **Edge consistency analysis** — the four image edges are compared to detect
-  non-uniform backgrounds or foreground intrusion.
+  non-uniform backgrounds or foreground intrusion. Edges that are fully excluded
+  by an alpha mask are ignored during edge-distance calculation.
+- **Alpha-aware sampling** — an optional `alphaMask` can exclude foreground pixels
+  from the border samples for a two-pass refinement workflow.
 - **Confidence calculation** — a deterministic score in `[0, 1]` summarizing
   the reliability of the estimate.
 - **Reliability reporting** — a boolean `isReliable` flag and a list of
   human-readable concerns.
 
-**Initial strategy:** `border-mean` only.
+**Supported strategies:** `border-mean` (default), `border-median`, `histogram-peak`.
 
 ---
 
@@ -151,12 +162,34 @@ interface BackgroundAnalysisOptions {
 
   /**
    * Analysis strategy.
-   * Phase 8.7.2 supports "border-mean" only.
+   * Defaults to "border-mean".
    */
   readonly strategy?: BackgroundAnalysisStrategy;
+
+  /**
+   * Number of histogram bins per color channel.
+   * Only used when strategy is "histogram-peak". Defaults to 32.
+   */
+  readonly histogramBins?: number;
+
+  /**
+   * Optional alpha mask used to exclude foreground pixels from border sampling.
+   * A sample is included when mask(x, y) <= alphaMaskThreshold.
+   * The mask must match the image dimensions and contain values in [0, 1].
+   */
+  readonly alphaMask?: {
+    readonly width: number;
+    readonly height: number;
+    readonly data: Float32Array;
+  };
+
+  /**
+   * Threshold for the optional alpha mask. Defaults to 0.1.
+   */
+  readonly alphaMaskThreshold?: number;
 }
 
-type BackgroundAnalysisStrategy = "border-mean";
+type BackgroundAnalysisStrategy = "border-mean" | "border-median" | "histogram-peak";
 ```
 
 ### 5.3 Result model
@@ -402,15 +435,42 @@ mean_c = (1 / N) * Σ_i sample_c(i)
 
 where `N` is the number of sampled pixels.
 
-### 11.6 Variance calculation
+### 11.6 Median calculation
+
+For each channel `c ∈ {r, g, b}`:
+
+```
+sorted_c = sort(sample_c(i))
+median_c = sorted_c[(N - 1) / 2]                 if N is odd
+median_c = (sorted_c[N/2 - 1] + sorted_c[N/2]) / 2   if N is even
+```
+
+### 11.7 Histogram-peak calculation
+
+For the `histogram-peak` strategy:
+
+1. Divide each channel range `[0, 1]` into `B` equal bins (default `B = 32`).
+2. For each sample, compute its bin index per channel:
+   ```
+   b_c = clamp(floor(sample_c * B), 0, B - 1)
+   ```
+3. Build a 3-D histogram by counting samples per combined bin.
+4. Select the bin with the highest count. Ties are resolved by selecting the
+   bin with the lowest combined linear index.
+5. The estimated background is the per-channel mean of all samples inside the
+   peak bin.
+
+### 11.8 Variance calculation
 
 Population variance for each channel:
 
 ```
-variance_c = (1 / N) * Σ_i (sample_c(i) - mean_c)^2
+variance_c = (1 / N) * Σ_i (sample_c(i) - background_c)^2
 ```
 
-### 11.7 Range calculation
+where `background_c` is the background estimate produced by the selected strategy.
+
+### 11.9 Range calculation
 
 For each channel:
 
@@ -420,21 +480,31 @@ max_c = max_i sample_c(i)
 range_c = max_c - min_c
 ```
 
-### 11.8 Edge comparison
+### 11.10 Edge comparison
 
-The mean color of each of the four edges is computed independently. The edge
-inconsistency metric is the maximum linear RGB Euclidean distance between any
-pair of edge means:
+For each of the four edges, a per-channel center value is computed using the
+active strategy:
+
+- `border-mean`: the edge mean.
+- `border-median`: the edge median.
+- `histogram-peak`: the edge mean.
+
+Edges that contain no samples (for example, because an alpha mask excluded all
+pixels along that edge) are omitted from the edge comparison. If fewer than two
+edges contain samples, the edge distance is defined as `0`.
+
+The edge inconsistency metric is the maximum linear RGB Euclidean distance between
+any pair of defined edge centers:
 
 ```
 edge_distance = max_{i,j} sqrt(
-    (mean_i_r - mean_j_r)^2 +
-    (mean_i_g - mean_j_g)^2 +
-    (mean_i_b - mean_j_b)^2
+    (center_i_r - center_j_r)^2 +
+    (center_i_g - center_j_g)^2 +
+    (center_i_b - center_j_b)^2
 )
 ```
 
-### 11.9 Confidence calculation
+### 11.11 Confidence calculation
 
 Confidence is a deterministic score in `[0, 1]` that summarizes the reliability
 of the background estimate.
@@ -443,7 +513,7 @@ The confidence model is built from normalized metric scores. Each metric is
 compared against a tolerance and clamped to `[0, 1]`. The final confidence is
 the product of the individual scores.
 
-#### 11.9.1 Variance score
+#### 11.11.1 Variance score
 
 ```
 varianceScore = clamp(1 - averageVariance / varianceTolerance, 0, 1)
@@ -455,16 +525,16 @@ where:
 averageVariance = (variance_r + variance_g + variance_b) / 3
 ```
 
-#### 11.9.2 Edge score
+#### 11.11.2 Edge score
 
 ```
 edgeScore = clamp(1 - edgeDistance / edgeTolerance, 0, 1)
 ```
 
 where `edgeDistance` is the maximum linear RGB Euclidean distance between any
-pair of edge means, as defined in Section 11.8.
+pair of edge centers, as defined in Section 11.10.
 
-#### 11.9.3 Sample score
+#### 11.11.3 Sample score
 
 ```
 sampleScore = clamp(sampleCount / requiredSampleCount, 0, 1)
@@ -474,13 +544,13 @@ where `sampleCount` is the number of border pixels sampled and
 `requiredSampleCount` is the minimum number of samples considered sufficient
 for a reliable estimate.
 
-#### 11.9.4 Final confidence
+#### 11.11.4 Final confidence
 
 ```
 confidence = varianceScore * edgeScore * sampleScore
 ```
 
-#### 11.9.5 Properties
+#### 11.11.5 Properties
 
 - No arbitrary weights are used.
 - No machine learning is used.
@@ -491,7 +561,7 @@ confidence = varianceScore * edgeScore * sampleScore
 - Future metrics can be added multiplicatively without changing the structure
   of the model.
 
-#### 11.9.6 Threshold calibration
+#### 11.11.6 Threshold calibration
 
 The numeric values were calibrated in Phase 8.7.2 using synthetic image
 datasets. The final values are:
@@ -502,9 +572,10 @@ datasets. The final values are:
 | `edgeTolerance`        | `0.05`           |
 | `requiredSampleCount`  | `100`            |
 | `reliabilityThreshold` | `0.85`           |
+| `histogramBins`        | `32`             |
 
-These values are internal implementation constants used by the default
-`border-mean` strategy. They are not part of the public API stability contract,
+These values are internal implementation constants used by all background
+analysis strategies. They are not part of the public API stability contract,
 are not exported from the package root, and may be revisited in future phases if
 additional strategies require different tolerances.
 
@@ -593,12 +664,21 @@ Completed in this phase:
 - `API.md` updated to register the public Refinement API.
 - Guidance on evaluating `isReliable` and overriding analysis results.
 
+### Phase 8.7.4 — Refinement Quality Enhancement
+
+Completed in this phase:
+
+- `border-median` strategy for robust background estimation.
+- `histogram-peak` strategy for noisy or weakly textured backgrounds.
+- `histogramBins` option for configurable peak resolution.
+- `alphaMask` and `alphaMaskThreshold` options for alpha-aware background sampling.
+- Strategy-specific edge comparison, with empty edges omitted from the edge-distance metric.
+- Calibration tests for robustness and peak selection.
+- Two-pass workflow tests: reconstruct alpha once, then refine background estimates.
+
 ### Future Refinement Iterations
 
-- Border-median strategy for robust estimation.
 - Adaptive sampling based on image size.
-- Histogram-based background clustering.
-- Alpha-aware background analysis.
 - Edge refinement.
 - Halo reduction.
 - Color decontamination.
@@ -651,6 +731,7 @@ tests/refinement/
     background-analysis-properties.test.ts
     background-analysis-calibration.test.ts
     background-analysis-integration.test.ts
+    background-analysis-strategies.test.ts
 ```
 
 ### 15.4 Dependency rules
@@ -665,6 +746,10 @@ tests/refinement/
 - Threshold calibration may be sensitive to the dataset used.
 - The `border-mean` strategy may be skewed by a small number of foreground
   pixels near the border.
+- The `border-median` strategy only suppresses contamination when it is below
+  50% of the samples; heavy contamination still shifts the estimate.
+- The `histogram-peak` strategy depends on the chosen bin count and may produce
+  sparse or ambiguous peaks on small borders.
 - Border sampling assumptions may fail for a significant portion of real-world
   AI-generated assets.
 

@@ -162,13 +162,44 @@ Morphological closing fills small holes in the foreground shape.
 A morphological closing operation MUST be parameterized by a structuring element.
 The shape and size of the structuring element MUST be documented.
 
-### 6.5 Median filtering
+### 6.5 Alpha median filtering
 
-Median filtering reduces high-frequency noise in the alpha channel and, optionally,
-in the foreground color image.
+Alpha median filtering reduces high-frequency noise in the alpha channel while
+preserving larger structures. It is edge-preserving for step discontinuities
+when the edge is wider than half the window size.
 
-A median filtering operation MUST be parameterized by a window size. The window size
-MUST be a positive odd integer. The handling of edge pixels MUST be documented.
+An alpha median filtering operation MUST be parameterized by a window size. The
+window size MUST be a positive odd integer. The handling of edge pixels MUST be
+documented.
+
+The default edge handling is replication of the nearest valid pixel. Edge pixels
+are not extended beyond the image bounds; the window is clipped to the image and
+the missing samples are filled with the nearest in-bounds pixel value.
+
+### 6.6 Color decontamination
+
+Color decontamination reduces background color spill around semi-transparent
+foreground edges. It operates on the reconstructed foreground image and uses the
+cleaned alpha channel to gate the correction.
+
+A decontamination operation MUST be parameterized by at least:
+
+- A background color `B` in linear RGB.
+- A strength value `s` in [0, 1].
+- A distance threshold `d_threshold` in linear RGB.
+
+For each foreground color `F` and alpha `α`, the corrected color `F'` is:
+
+```
+attenuation = max(0, 1 - distance(F, B) / d_threshold)
+F' = clamp(F - s * α * (1 - α) * B * attenuation, 0, 1)
+```
+
+where `distance(F, B)` is the Euclidean distance in linear RGB.
+
+The operation MUST only affect pixels where `0 < α < 1` and where `F` is close to
+`B`. The alpha gating term `α * (1 - α)` ensures that fully transparent and fully
+opaque pixels remain unchanged.
 
 ---
 
@@ -178,6 +209,14 @@ MUST be a positive odd integer. The handling of edge pixels MUST be documented.
 
 A cleanup pipeline is an ordered sequence of cleanup operations. Each operation
 receives the output of the previous operation as its input.
+
+The AlphaForge cleanup pipeline order is fixed:
+
+1. Alpha thresholding
+2. Noise removal
+3. Alpha median filtering
+4. Morphological cleanup
+5. Color decontamination (when foreground is provided)
 
 A pipeline configuration MUST specify:
 
@@ -321,6 +360,7 @@ Future versions of this specification MAY define:
 - Performance benchmarks for cleanup operations.
 - Additional deterministic filters such as bilateral filtering or guided
   filtering.
+- Additional color decontamination strategies or distance metrics.
 
 ### 14.7 References
 

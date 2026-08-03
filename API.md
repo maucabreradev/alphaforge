@@ -78,18 +78,23 @@ Both color conversion functions throw `Error` when the input format or buffer di
 
 ### Cleanup
 
-| Name                        | Status | Source file                     | Re-export location                      | Description                                                       |
-| --------------------------- | ------ | ------------------------------- | --------------------------------------- | ----------------------------------------------------------------- |
-| `cleanup`                   | Public | `src/cleanup/cleanup.ts`        | `src/cleanup/index.ts` → `src/index.ts` | Deterministic cleanup pipeline for alpha and optional foreground. |
-| `CleanupError`              | Public | `src/cleanup/cleanup-errors.ts` | `src/cleanup/index.ts` → `src/index.ts` | Error thrown when cleanup fails or receives invalid input.        |
-| `CleanupOptions`            | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Options for `cleanup`.                                            |
-| `CleanupResult`             | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Result of `cleanup`.                                              |
-| `AlphaThresholdOptions`     | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for alpha thresholding.                             |
-| `NoiseRemovalOptions`       | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for noise removal.                                  |
-| `MorphologyOptions`         | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for morphological cleanup.                          |
-| `StructuringElementOptions` | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Configuration for a structuring element.                          |
-| `StructuringElementShape`   | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Structuring element shape: `square`, `disk`, or `cross`.          |
-| `Connectivity`              | Public | `src/cleanup/cleanup-types.ts`  | `src/cleanup/index.ts` → `src/index.ts` | Connectivity for noise removal: `4` or `8`.                       |
+| Name                                         | Status | Source file                            | Re-export location                      | Description                                                                  |
+| -------------------------------------------- | ------ | -------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `cleanup`                                    | Public | `src/cleanup/cleanup.ts`               | `src/cleanup/index.ts` → `src/index.ts` | Deterministic cleanup pipeline for alpha and optional foreground.            |
+| `CleanupError`                               | Public | `src/cleanup/cleanup-errors.ts`        | `src/cleanup/index.ts` → `src/index.ts` | Error thrown when cleanup fails or receives invalid input.                   |
+| `decontaminateForeground`                    | Public | `src/cleanup/color-decontamination.ts` | `src/cleanup/index.ts` → `src/index.ts` | Remove background color spill from semi-transparent edges.                   |
+| `CleanupOptions`                             | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Options for `cleanup`.                                                       |
+| `CleanupResult`                              | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Result of `cleanup`.                                                         |
+| `AlphaThresholdOptions`                      | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Configuration for alpha thresholding.                                        |
+| `AlphaMedianFilterOptions`                   | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Configuration for alpha median filtering.                                    |
+| `NoiseRemovalOptions`                        | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Configuration for noise removal.                                             |
+| `MorphologyOptions`                          | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Configuration for morphological cleanup.                                     |
+| `StructuringElementOptions`                  | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Configuration for a structuring element.                                     |
+| `StructuringElementShape`                    | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Structuring element shape: `square`, `disk`, or `cross`.                     |
+| `Connectivity`                               | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Connectivity for noise removal: `4` or `8`.                                  |
+| `ColorDecontaminationOptions`                | Public | `src/cleanup/cleanup-types.ts`         | `src/cleanup/index.ts` → `src/index.ts` | Configuration for color decontamination.                                     |
+| `DEFAULT_DECONTAMINATION_STRENGTH`           | Public | `src/cleanup/color-decontamination.ts` | `src/cleanup/index.ts` → `src/index.ts` | Default `strength` value (`0.5`) used by `decontaminateForeground`.          |
+| `DEFAULT_DECONTAMINATION_DISTANCE_THRESHOLD` | Public | `src/cleanup/color-decontamination.ts` | `src/cleanup/index.ts` → `src/index.ts` | Default `distanceThreshold` value (`0.2`) used by `decontaminateForeground`. |
 
 ### Export
 
@@ -112,16 +117,16 @@ Both color conversion functions throw `Error` when the input format or buffer di
 
 ### Refinement
 
-| Name                         | Status | Source file                             | Re-export location                         | Description                                                               |
-| ---------------------------- | ------ | --------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
-| `analyzeBackground`          | Public | `src/refinement/background-analysis.ts` | `src/refinement/index.ts` → `src/index.ts` | Analyze an image border and estimate the background color.                |
-| `BackgroundAnalysisOptions`  | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Options for `analyzeBackground`.                                          |
-| `BackgroundAnalysisResult`   | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Estimated background color, reliability metrics, and diagnostic concerns. |
-| `BackgroundAnalysisStrategy` | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Supported analysis strategy. Phase 8.7.3 supports `"border-mean"` only.   |
+| Name                         | Status | Source file                             | Re-export location                         | Description                                                                                  |
+| ---------------------------- | ------ | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `analyzeBackground`          | Public | `src/refinement/background-analysis.ts` | `src/refinement/index.ts` → `src/index.ts` | Analyze an image border and estimate the background color.                                   |
+| `BackgroundAnalysisOptions`  | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Options for `analyzeBackground`.                                                             |
+| `BackgroundAnalysisResult`   | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Estimated background color, reliability metrics, and diagnostic concerns.                    |
+| `BackgroundAnalysisStrategy` | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Supported analysis strategy. Values: `"border-mean"`, `"border-median"`, `"histogram-peak"`. |
 
 The `concerns` field of `BackgroundAnalysisResult` is diagnostic only. The exact strings inside `concerns` are not part of the public API stability contract and may change without notice.
 
-`analyzeBackground()` throws `Error` when the input is not a valid RGBA8 `ImageData` (for example, when the format is not `"rgba8"`, the channel count is not `4`, dimensions are not positive, or the buffer size does not match the declared dimensions). It also throws `Error` when an unsupported `strategy` is requested.
+`analyzeBackground()` throws `Error` when the input is not a valid RGBA8 `ImageData` (for example, when the format is not `"rgba8"`, the channel count is not `4`, dimensions are not positive, or the buffer size does not match the declared dimensions). It also throws `Error` when an unsupported `strategy` is requested, when `histogramBins` is not an integer `>= 2` for the `"histogram-peak"` strategy, or when the optional `alphaMask` does not match the image dimensions, does not contain a `Float32Array` of length `width * height`, or contains values outside `[0, 1]`.
 
 Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, `aggregateAlphaEstimates`, and the calibration constants used by `analyzeBackground` are intentionally omitted because they are not re-exported from the package root.
 

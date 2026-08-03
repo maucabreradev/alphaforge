@@ -4,20 +4,29 @@ import {
   analyzeBackground,
   DEFAULT_BACKGROUND_ANALYSIS_RELIABILITY_THRESHOLD,
 } from "../../src/refinement/background-analysis.js";
+import type { BackgroundAnalysisStrategy } from "../../src/refinement/refinement-types.js";
 import { createImageData } from "./test-image.js";
 
 function isFiniteNumber(value: number): boolean {
   return Number.isFinite(value) && !Number.isNaN(value);
 }
 
+const STRATEGIES: readonly BackgroundAnalysisStrategy[] = [
+  "border-mean",
+  "border-median",
+  "histogram-peak",
+];
+
 describe("analyzeBackground properties", () => {
-  it("is deterministic for identical inputs", () => {
+  it("is deterministic for identical inputs across all strategies", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 16 }),
         fc.integer({ min: 1, max: 16 }),
         fc.uint8Array({ minLength: 0, maxLength: 16 * 16 * 4 }),
-        (width, height, data) => {
+        fc.constantFrom(...STRATEGIES),
+        fc.integer({ min: 2, max: 64 }),
+        (width, height, data, strategy, histogramBins) => {
           const expectedSize = width * height * 4;
 
           if (data.length !== expectedSize) {
@@ -25,8 +34,9 @@ describe("analyzeBackground properties", () => {
           }
 
           const image = createImageData({ width, height, data });
-          const resultA = analyzeBackground(image);
-          const resultB = analyzeBackground(image);
+          const options = { strategy, histogramBins };
+          const resultA = analyzeBackground(image, options);
+          const resultB = analyzeBackground(image, options);
 
           expect(resultA).toEqual(resultB);
         },
@@ -35,13 +45,15 @@ describe("analyzeBackground properties", () => {
     );
   });
 
-  it("does not mutate the input buffer", () => {
+  it("does not mutate the input buffer across all strategies", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 16 }),
         fc.integer({ min: 1, max: 16 }),
         fc.uint8Array({ minLength: 0, maxLength: 16 * 16 * 4 }),
-        (width, height, data) => {
+        fc.constantFrom(...STRATEGIES),
+        fc.integer({ min: 2, max: 64 }),
+        (width, height, data, strategy, histogramBins) => {
           const expectedSize = width * height * 4;
 
           if (data.length !== expectedSize) {
@@ -51,7 +63,7 @@ describe("analyzeBackground properties", () => {
           const image = createImageData({ width, height, data });
           const original = new Uint8Array(image.data);
 
-          analyzeBackground(image);
+          analyzeBackground(image, { strategy, histogramBins });
 
           expect(image.data).toEqual(original);
         },
@@ -60,13 +72,15 @@ describe("analyzeBackground properties", () => {
     );
   });
 
-  it("produces valid numerical ranges for all valid inputs", () => {
+  it("produces valid numerical ranges for all valid inputs across all strategies", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 16 }),
         fc.integer({ min: 1, max: 16 }),
         fc.uint8Array({ minLength: 0, maxLength: 16 * 16 * 4 }),
-        (width, height, data) => {
+        fc.constantFrom(...STRATEGIES),
+        fc.integer({ min: 2, max: 64 }),
+        (width, height, data, strategy, histogramBins) => {
           const expectedSize = width * height * 4;
 
           if (data.length !== expectedSize) {
@@ -74,7 +88,7 @@ describe("analyzeBackground properties", () => {
           }
 
           const image = createImageData({ width, height, data });
-          const result = analyzeBackground(image);
+          const result = analyzeBackground(image, { strategy, histogramBins });
 
           for (const channel of result.background) {
             expect(channel).toBeGreaterThanOrEqual(0);
@@ -84,7 +98,7 @@ describe("analyzeBackground properties", () => {
 
           for (const channel of result.variance) {
             expect(channel).toBeGreaterThanOrEqual(0);
-            expect(channel).toBeLessThanOrEqual(0.25);
+            expect(channel).toBeLessThanOrEqual(1);
             expect(isFiniteNumber(channel)).toBe(true);
           }
 
@@ -110,7 +124,7 @@ describe("analyzeBackground properties", () => {
     );
   });
 
-  it("reports zero variance for uniform images", () => {
+  it("reports zero variance for uniform images across all strategies", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 16 }),
@@ -118,7 +132,9 @@ describe("analyzeBackground properties", () => {
         fc.integer({ min: 0, max: 255 }),
         fc.integer({ min: 0, max: 255 }),
         fc.integer({ min: 0, max: 255 }),
-        (width, height, r, g, b) => {
+        fc.constantFrom(...STRATEGIES),
+        fc.integer({ min: 2, max: 64 }),
+        (width, height, r, g, b, strategy, histogramBins) => {
           const data = new Uint8Array(width * height * 4);
 
           for (let i = 0; i < width * height; i += 1) {
@@ -129,7 +145,7 @@ describe("analyzeBackground properties", () => {
           }
 
           const image = createImageData({ width, height, data });
-          const result = analyzeBackground(image);
+          const result = analyzeBackground(image, { strategy, histogramBins });
 
           expect(result.variance[0]).toBeCloseTo(0, 10);
           expect(result.variance[1]).toBeCloseTo(0, 10);
@@ -150,6 +166,31 @@ describe("analyzeBackground properties", () => {
         },
       ),
       { numRuns: 200 },
+    );
+  });
+
+  it("rejects invalid histogram bin counts", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 16 }),
+        fc.integer({ min: 1, max: 16 }),
+        fc.uint8Array({ minLength: 0, maxLength: 16 * 16 * 4 }),
+        fc.integer({ min: Number.MIN_SAFE_INTEGER, max: 1 }),
+        (width, height, data, invalidBins) => {
+          const expectedSize = width * height * 4;
+
+          if (data.length !== expectedSize) {
+            return true;
+          }
+
+          const image = createImageData({ width, height, data });
+
+          expect(() =>
+            analyzeBackground(image, { strategy: "histogram-peak", histogramBins: invalidBins }),
+          ).toThrow("histogramBins must be an integer >= 2");
+        },
+      ),
+      { numRuns: 100 },
     );
   });
 });

@@ -1,10 +1,12 @@
 import type { AlphaChannelData } from "../reconstruction/index.js";
 import type { ForegroundImageData } from "../reconstruction/index.js";
+import { applyAlphaMedianFilter } from "./alpha-median-filter.js";
 import { applyAlphaThresholding } from "./alpha-thresholding.js";
 import { CleanupError } from "./cleanup-errors.js";
 import type { CleanupOptions, CleanupResult } from "./cleanup-types.js";
 import { applyNoiseRemoval } from "./noise-removal.js";
 import { applyMorphologicalClosing, applyMorphologicalOpening } from "./morphology.js";
+import { decontaminateForeground } from "./color-decontamination.js";
 
 /**
  * Run the deterministic cleanup pipeline.
@@ -13,13 +15,16 @@ import { applyMorphologicalClosing, applyMorphologicalOpening } from "./morpholo
  *
  *   1. Alpha thresholding (optional)
  *   2. Noise removal (optional)
- *   3. Morphological cleanup (optional)
+ *   3. Alpha median filter (optional)
+ *   4. Morphological cleanup (optional)
+ *   5. Color decontamination (optional, requires foreground)
  *
  * Within morphology, opening is performed before closing when both are
- * configured. The optional foreground image is passed through unchanged.
+ * configured. Color decontamination is applied last so it can use the cleaned
+ * alpha channel.
  *
  * @param options - Alpha channel, optional foreground, and stage configuration.
- * @returns The cleaned alpha channel and the unchanged foreground image.
+ * @returns The cleaned alpha channel and the optionally decontaminated foreground image.
  * @throws CleanupError when inputs are invalid or configuration is invalid.
  */
 export function cleanup(options: CleanupOptions): CleanupResult {
@@ -29,6 +34,10 @@ export function cleanup(options: CleanupOptions): CleanupResult {
 
   if (foreground !== undefined) {
     validateForegroundImage(foreground, alpha);
+  }
+
+  if (options.colorDecontamination !== undefined && foreground === undefined) {
+    throw new CleanupError("colorDecontamination requires a foreground image to be provided.");
   }
 
   let currentAlpha: AlphaChannelData = copyAlphaChannel(alpha);
@@ -41,6 +50,10 @@ export function cleanup(options: CleanupOptions): CleanupResult {
     currentAlpha = applyNoiseRemoval(currentAlpha, options.noiseRemoval);
   }
 
+  if (options.alphaMedianFilter !== undefined) {
+    currentAlpha = applyAlphaMedianFilter(currentAlpha, options.alphaMedianFilter);
+  }
+
   if (options.morphology !== undefined) {
     if (options.morphology.opening !== undefined) {
       currentAlpha = applyMorphologicalOpening(currentAlpha, options.morphology.opening);
@@ -50,9 +63,20 @@ export function cleanup(options: CleanupOptions): CleanupResult {
     }
   }
 
+  let currentForeground = foreground;
+  if (options.colorDecontamination !== undefined && currentForeground !== undefined) {
+    currentForeground = decontaminateForeground(
+      currentForeground,
+      currentAlpha,
+      options.colorDecontamination,
+    );
+  } else if (currentForeground !== undefined) {
+    currentForeground = copyForegroundImage(currentForeground);
+  }
+
   return {
     alpha: currentAlpha,
-    foreground: foreground !== undefined ? copyForegroundImage(foreground) : undefined,
+    foreground: currentForeground,
   };
 }
 

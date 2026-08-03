@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { cleanup } from "../../src/cleanup/cleanup.js";
+import { applyAlphaMedianFilter } from "../../src/cleanup/alpha-median-filter.js";
 import { applyAlphaThresholding } from "../../src/cleanup/alpha-thresholding.js";
 import { applyNoiseRemoval } from "../../src/cleanup/noise-removal.js";
 import {
@@ -8,12 +9,16 @@ import {
   applyMorphologicalOpening,
 } from "../../src/cleanup/morphology.js";
 import type { AlphaChannelData } from "../../src/reconstruction/index.js";
+import type { ForegroundImageData } from "../../src/reconstruction/index.js";
 import type {
+  AlphaMedianFilterOptions,
   AlphaThresholdOptions,
+  ColorDecontaminationOptions,
   MorphologyOptions,
   NoiseRemovalOptions,
   StructuringElementOptions,
 } from "../../src/cleanup/cleanup-types.js";
+import { decontaminateForeground } from "../../src/cleanup/color-decontamination.js";
 
 function alphaArbitrary(width: number, height: number): fc.Arbitrary<AlphaChannelData> {
   return fc
@@ -28,6 +33,39 @@ function alphaArbitrary(width: number, height: number): fc.Arbitrary<AlphaChanne
       format: "alpha" as const,
       data: new Float32Array(values),
     }));
+}
+
+function foregroundArbitrary(width: number, height: number): fc.Arbitrary<ForegroundImageData> {
+  return fc
+    .array(fc.float({ min: 0, max: 1, noNaN: true }), {
+      minLength: width * height * 3,
+      maxLength: width * height * 3,
+    })
+    .map((values) => ({
+      width,
+      height,
+      channels: 3,
+      format: "linear-rgb" as const,
+      data: new Float32Array(values),
+    }));
+}
+
+function colorDecontaminationOptionsArbitrary(): fc.Arbitrary<ColorDecontaminationOptions> {
+  return fc.record({
+    background: fc.tuple(
+      fc.float({ min: 0, max: 1, noNaN: true }),
+      fc.float({ min: 0, max: 1, noNaN: true }),
+      fc.float({ min: 0, max: 1, noNaN: true }),
+    ) as fc.Arbitrary<readonly [number, number, number]>,
+    strength: fc.float({ min: 0, max: 1, noNaN: true }),
+    distanceThreshold: fc.float({ min: Math.fround(0.001), max: 1, noNaN: true }),
+  });
+}
+
+function alphaMedianFilterOptionsArbitrary(): fc.Arbitrary<AlphaMedianFilterOptions> {
+  return fc.record({
+    windowSize: fc.integer({ min: 1, max: 5 }).map((n) => 2 * n - 1),
+  });
 }
 
 function alphaThresholdOptionsArbitrary(): fc.Arbitrary<AlphaThresholdOptions> {
@@ -76,6 +114,18 @@ function assertAlphaChannelInvariant(alpha: AlphaChannelData): void {
   expect(alpha.data).toBeInstanceOf(Float32Array);
   expect(alpha.data.length).toBe(alpha.width * alpha.height);
   assertFloat32ArrayInRange(alpha.data);
+}
+
+function assertForegroundImageInvariant(foreground: ForegroundImageData): void {
+  expect(Number.isInteger(foreground.width)).toBe(true);
+  expect(foreground.width).toBeGreaterThan(0);
+  expect(Number.isInteger(foreground.height)).toBe(true);
+  expect(foreground.height).toBeGreaterThan(0);
+  expect(foreground.channels).toBe(3);
+  expect(foreground.format).toBe("linear-rgb");
+  expect(foreground.data).toBeInstanceOf(Float32Array);
+  expect(foreground.data.length).toBe(foreground.width * foreground.height * 3);
+  assertFloat32ArrayInRange(foreground.data);
 }
 
 /**
@@ -347,6 +397,133 @@ describe("cleanup property-based invariants", () => {
         ({ alpha, options }) => {
           const result = cleanup({ alpha, morphology: options });
           assertAlphaChannelInvariant(result.alpha);
+        },
+      ),
+    );
+  });
+
+  it("alpha median filter is deterministic", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .integer({ min: 1, max: 8 })
+          .chain((width) =>
+            fc
+              .integer({ min: 1, max: 8 })
+              .chain((height) =>
+                fc
+                  .tuple(alphaArbitrary(width, height), alphaMedianFilterOptionsArbitrary())
+                  .map(([alpha, options]) => ({ alpha, options })),
+              ),
+          ),
+        ({ alpha, options }) => {
+          const resultA = applyAlphaMedianFilter(alpha, options);
+          const resultB = applyAlphaMedianFilter(alpha, options);
+          expect(resultA.data).toEqual(resultB.data);
+        },
+      ),
+    );
+  });
+
+  it("alpha median filter preserves alpha channel invariants", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .integer({ min: 1, max: 8 })
+          .chain((width) =>
+            fc
+              .integer({ min: 1, max: 8 })
+              .chain((height) =>
+                fc
+                  .tuple(alphaArbitrary(width, height), alphaMedianFilterOptionsArbitrary())
+                  .map(([alpha, options]) => ({ alpha, options })),
+              ),
+          ),
+        ({ alpha, options }) => {
+          const result = applyAlphaMedianFilter(alpha, options);
+          assertAlphaChannelInvariant(result);
+        },
+      ),
+    );
+  });
+
+  it("color decontamination is deterministic", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .integer({ min: 1, max: 8 })
+          .chain((width) =>
+            fc
+              .integer({ min: 1, max: 8 })
+              .chain((height) =>
+                fc
+                  .tuple(
+                    foregroundArbitrary(width, height),
+                    alphaArbitrary(width, height),
+                    colorDecontaminationOptionsArbitrary(),
+                  )
+                  .map(([foreground, alpha, options]) => ({ foreground, alpha, options })),
+              ),
+          ),
+        ({ foreground, alpha, options }) => {
+          const resultA = decontaminateForeground(foreground, alpha, options);
+          const resultB = decontaminateForeground(foreground, alpha, options);
+          expect(resultA.data).toEqual(resultB.data);
+          expect(resultA.width).toBe(resultB.width);
+          expect(resultA.height).toBe(resultB.height);
+        },
+      ),
+    );
+  });
+
+  it("color decontamination preserves foreground image invariants", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .integer({ min: 1, max: 8 })
+          .chain((width) =>
+            fc
+              .integer({ min: 1, max: 8 })
+              .chain((height) =>
+                fc
+                  .tuple(
+                    foregroundArbitrary(width, height),
+                    alphaArbitrary(width, height),
+                    colorDecontaminationOptionsArbitrary(),
+                  )
+                  .map(([foreground, alpha, options]) => ({ foreground, alpha, options })),
+              ),
+          ),
+        ({ foreground, alpha, options }) => {
+          const result = decontaminateForeground(foreground, alpha, options);
+          assertForegroundImageInvariant(result);
+        },
+      ),
+    );
+  });
+
+  it("color decontamination does not mutate its input buffers", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 8 }).chain((width) =>
+          fc.integer({ min: 1, max: 8 }).chain((height) =>
+            fc
+              .tuple(
+                foregroundArbitrary(width, height),
+                alphaArbitrary(width, height),
+                colorDecontaminationOptionsArbitrary(),
+              )
+              .map(([foreground, alpha, options]) => {
+                const originalForeground = new Float32Array(foreground.data);
+                const originalAlpha = new Float32Array(alpha.data);
+                return { foreground, alpha, options, originalForeground, originalAlpha };
+              }),
+          ),
+        ),
+        ({ foreground, alpha, options, originalForeground, originalAlpha }) => {
+          decontaminateForeground(foreground, alpha, options);
+          expect(foreground.data).toEqual(originalForeground);
+          expect(alpha.data).toEqual(originalAlpha);
         },
       ),
     );

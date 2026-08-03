@@ -331,8 +331,8 @@ describe("analyzeBackground", () => {
   it("throws for an unsupported strategy", () => {
     const image = createSolidImage(16, 16, [255, 255, 255]);
 
-    expect(() => analyzeBackground(image, { strategy: "border-median" as never })).toThrow(
-      'Unsupported background analysis strategy "border-median".',
+    expect(() => analyzeBackground(image, { strategy: "invalid-strategy" as never })).toThrow(
+      'Unsupported background analysis strategy "invalid-strategy".',
     );
   });
 
