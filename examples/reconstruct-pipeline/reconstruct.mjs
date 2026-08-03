@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  assertBackgroundColorsValid,
   assertImagesValid,
   cleanup,
   exportPng,
@@ -54,6 +55,22 @@ function parseStructuringElement(value) {
   return { shape, radius };
 }
 
+function parsePositiveInteger(value) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number <= 0) {
+    throw new Error(`Invalid value "${value}". Expected a positive integer.`);
+  }
+  return number;
+}
+
+function parsePositiveNumber(value) {
+  const number = Number(value);
+  if (Number.isNaN(number) || number <= 0) {
+    throw new Error(`Invalid value "${value}". Expected a positive number.`);
+  }
+  return number;
+}
+
 function parseArgs(argv) {
   const positional = [];
   const flags = {};
@@ -86,6 +103,14 @@ function parseArgs(argv) {
       index += 1;
     } else if (arg === "--morphology-close") {
       flags.morphologyClose = parseStructuringElement(argv[index + 1]);
+      index += 1;
+    } else if (arg === "--validate-background") {
+      flags.validateBackground = true;
+    } else if (arg === "--background-border-width") {
+      flags.backgroundBorderWidth = parsePositiveInteger(argv[index + 1]);
+      index += 1;
+    } else if (arg === "--background-threshold") {
+      flags.backgroundThreshold = parsePositiveNumber(argv[index + 1]);
       index += 1;
     } else if (arg.startsWith("--")) {
       throw new Error(`Unknown flag: ${arg}`);
@@ -261,6 +286,9 @@ async function main() {
     console.error("  --noise-removal size        Connected-component noise removal size");
     console.error("  --morphology-open shape,r   Morphological opening (shape: square|disk|cross)");
     console.error("  --morphology-close shape,r  Morphological closing (shape: square|disk|cross)");
+    console.error("  --validate-background       Enable background mismatch validation");
+    console.error("  --background-border-width   Border width for background sampling");
+    console.error("  --background-threshold      Linear RGB distance threshold for mismatch");
     process.exit(1);
   }
 
@@ -275,12 +303,25 @@ async function main() {
   console.log("Validating observations...");
   assertImagesValid(observationA, observationB);
 
+  console.log("Converting declared backgrounds to linear RGB...");
+  const backgroundA = srgbToLinearColor(bgA);
+  const backgroundB = srgbToLinearColor(bgB);
+
+  if (flags.validateBackground) {
+    console.log("Validating background colors...");
+    assertBackgroundColorsValid({
+      imageA: observationA,
+      imageB: observationB,
+      backgroundA,
+      backgroundB,
+      borderWidth: flags.backgroundBorderWidth,
+      threshold: flags.backgroundThreshold,
+    });
+  }
+
   console.log("Converting to linear RGB...");
   const linearA = srgbToLinear(observationA);
   const linearB = srgbToLinear(observationB);
-
-  const backgroundA = srgbToLinearColor(bgA);
-  const backgroundB = srgbToLinearColor(bgB);
 
   console.log("Reconstructing alpha...");
   const alpha = reconstructAlpha({

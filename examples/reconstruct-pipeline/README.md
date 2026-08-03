@@ -121,6 +121,60 @@ node reconstruct.mjs \
 
 Use cleanup only when the output shows noise or small artifacts that are not part of the intended foreground.
 
+## Background validation
+
+AI-generated images often use background colors that differ slightly from the requested values. For example, a prompt asking for a black background may produce a dark gray background such as `[11,11,11]`, or a white background may become `[254,254,254]`. Feeding the requested colors into the reconstruction equations instead of the actual colors creates alpha errors and gray contamination.
+
+The harness can compare your declared background colors against the colors measured from the image borders and fail early when they do not match.
+
+### Enable validation
+
+```bash
+node reconstruct.mjs \
+  render-white.png \
+  render-black.png \
+  output.png \
+  --bgA 255,255,255 \
+  --bgB 10,10,10 \
+  --validate-background \
+  --debug
+```
+
+When `--validate-background` is provided, the harness samples the border of each observation in linear RGB space and checks that the measured color is within the configured threshold of the declared color.
+
+### Configure validation
+
+```bash
+node reconstruct.mjs \
+  render-white.png \
+  render-black.png \
+  output.png \
+  --bgA 255,255,255 \
+  --bgB 10,10,10 \
+  --validate-background \
+  --background-border-width 4 \
+  --background-threshold 0.05 \
+  --debug
+```
+
+### Catching a mismatch
+
+If you declare pure black but the image actually uses a dark gray background, validation fails before reconstruction:
+
+```bash
+node reconstruct.mjs \
+  render-white.png \
+  render-dark-gray.png \
+  output.png \
+  --bgA 255,255,255 \
+  --bgB 0,0,0 \
+  --validate-background
+```
+
+This produces a `BackgroundMismatchError` for the dark observation and explains that the declared color does not match the measured border color. To proceed, measure the actual background color from the image border and pass it with `--bgB`.
+
+When `--validate-background` is omitted, the harness behaves exactly as before and runs reconstruction with the declared colors.
+
 ## Expected results
 
 ### Synthetic case
