@@ -88,4 +88,13 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 | `ExportResult`     | Public | `src/export/export-types.ts`  | `src/export/index.ts` → `src/index.ts` | Result of a PNG export.                        |
 | `ExportError`      | Public | `src/export/export-errors.ts` | `src/export/index.ts` → `src/index.ts` | Error thrown when PNG export fails.            |
 
+### Pipeline
+
+| Name                         | Status | Source file                            | Re-export location                       | Description                                          |
+| ---------------------------- | ------ | -------------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
+| `reconstructPipeline`        | Public | `src/pipeline/reconstruct-pipeline.ts` | `src/pipeline/index.ts` → `src/index.ts` | Orchestrate the full reconstruction pipeline.        |
+| `PipelineError`              | Public | `src/pipeline/pipeline-errors.ts`      | `src/pipeline/index.ts` → `src/index.ts` | Error thrown when the reconstruction pipeline fails. |
+| `ReconstructPipelineOptions` | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Options for `reconstructPipeline`.                   |
+| `ReconstructPipelineResult`  | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Result of `reconstructPipeline`.                     |
+
 Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.

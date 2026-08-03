@@ -72,6 +72,15 @@
 
 ---
 
+## Milestone 8.5 — Pipeline Orchestration
+
+- [x] Pipeline orchestration architecture
+- [x] Reconstruction pipeline implementation
+- [x] Property-based verification for existing mathematical modules
+- [x] Pipeline integration tests
+
+---
+
 ## Milestone 9 — CLI
 
 - [ ] Command line interface

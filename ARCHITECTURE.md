@@ -164,6 +164,8 @@ Responsibilities:
 - validate configuration
 - keep backward compatibility
 
+The current public API boundary is `src/index.ts`. A dedicated `src/api/` module may be introduced in a future milestone if the public surface grows beyond what the package root can cleanly express.
+
 Must never contain image processing logic.
 
 ---
@@ -310,37 +312,69 @@ IO should never perform mathematical processing.
 
 # Dependency Rules
 
-Allowed:
+Dependencies always point downward. Higher layers may depend on lower layers; lower layers never depend on higher layers.
+
+## Module dependency graph
 
 ```
-API
-    ↓
-Pipeline
-    ↓
-Validation
-    ↓
-Color
-    ↓
-Reconstruction
-    ↓
-Cleanup
-    ↓
-Export
+                ┌────────────┐
+                │     CLI      │
+                └──────┬───────┘
+                       │
+                ┌──────┴───────┐
+                │  Public API    │
+                │ (src/index.ts) │
+                └──────┬───────┘
+                       │
+                ┌──────┴───────┐
+                │    Pipeline    │
+                └──────┬───────┘
+                       │
+   ┌───────────────────┼───────────────────┐
+   │                   │                   │
+   ▼                   ▼                   ▼
+┌──────────┐    ┌────────────┐    ┌──────────┐
+│Validation│    │Reconstruction│   │  Export  │
+└─────┬────┘    └─────┬──────┘    └─────┬────┘
+      │                 │                 │
+      │           ┌─────┴─────┐           │
+      │           │   Color   │           │
+      │           │  Science  │           │
+      │           └─────┬─────┘           │
+      │                 │                 │
+      │           ┌─────┴─────┐           │
+      │           │  Cleanup  │           │
+      │           └─────┬─────┘           │
+      │                 │                 │
+      └─────────────────┴─────────────────┘
+                          │
+                   ┌──────┴──────┐
+                   │   Image IO  │
+                   └─────────────┘
 ```
 
-Forbidden:
+## Allowed dependencies
 
-Export calling Reconstruction
+| Layer | Module                      | May depend on                                                    |
+| ----- | --------------------------- | ---------------------------------------------------------------- |
+| 4     | CLI                         | Public API                                                       |
+| 4     | Public API (`src/index.ts`) | Pipeline, Validation, Reconstruction, Cleanup, Export, Color, IO |
+| 3     | Pipeline                    | IO, Validation, Color, Reconstruction, Cleanup                   |
+| 2     | Validation                  | IO                                                               |
+| 2     | Reconstruction              | Color                                                            |
+| 2     | Export                      | Color, Reconstruction                                            |
+| 1     | Cleanup                     | Reconstruction                                                   |
+| 1     | Color                       | IO                                                               |
+| 0     | IO                          | (none)                                                           |
 
-Cleanup calling Validation
+## Forbidden
 
-Validation calling Export
-
-CLI calling algorithms directly
-
-IO performing mathematical operations
-
-Circular dependencies
+- Export calling Cleanup
+- Cleanup calling Validation
+- Validation calling Export
+- CLI calling algorithms directly
+- IO performing mathematical operations
+- Circular dependencies
 
 ---
 

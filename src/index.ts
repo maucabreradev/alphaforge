@@ -7,6 +7,10 @@ export { ImageLoadError } from "./io/index.js";
 export { srgbToLinear, linearToSrgb } from "./color/index.js";
 export type { LinearImageData } from "./color/index.js";
 
+export { reconstructPipeline } from "./pipeline/index.js";
+export { PipelineError } from "./pipeline/index.js";
+export type { ReconstructPipelineOptions, ReconstructPipelineResult } from "./pipeline/index.js";
+
 export {
   validateImages,
   assertImagesValid,

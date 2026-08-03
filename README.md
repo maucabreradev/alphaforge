@@ -25,6 +25,7 @@ For the formal technical specifications of the reconstruction pipeline, see the 
 - `foreground-reconstruction.md` — normative foreground color recovery specification.
 - `cleanup.md` — normative cleanup and post-processing specification.
 - `validation.md` — normative input validation specification.
+- `png-export.md` — normative PNG export specification.
 
 ## Development
 
