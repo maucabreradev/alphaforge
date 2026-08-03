@@ -1,0 +1,497 @@
+# Background Analysis Specification
+
+## AlphaForge Refinement Engine — Phase 8.7.1
+
+**Version:** 0.1.0
+
+**Status:** Design. This document defines the planned deterministic background
+analysis capability for the AlphaForge Refinement layer.
+
+---
+
+## 1. Abstract
+
+This document specifies the Background Analysis stage of the AlphaForge
+Refinement Engine.
+
+Background Analysis is an optional, deterministic capability that analyzes the
+border of an input image and estimates the background color used to render it.
+The estimated background color is intended to assist callers who invoke the
+frozen `reconstructPipeline()`, but the analysis stage does not perform
+reconstruction itself, does not modify the reconstruction engine, and does not
+make decisions on behalf of the caller.
+
+The first implementation is limited to a deterministic `border-mean` strategy.
+Future iterations may introduce additional strategies, but they remain outside
+the frozen core.
+
+---
+
+## 2. Conformance
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
+"SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be
+interpreted as described in RFC 2119.
+
+Sections explicitly marked **(Normative)** define mandatory behavior.
+
+Sections explicitly marked **(Informative)** provide rationale, examples, future
+direction, and non-binding guidance.
+
+---
+
+## 3. Purpose
+
+**(Normative)**
+
+Background Analysis is an optional Refinement layer capability responsible for
+analyzing image borders and estimating whether a reliable background color can
+be extracted.
+
+It exists to reduce the manual configuration burden on callers by providing a
+deterministic, explainable measurement of the background color present in an
+observation image.
+
+Background Analysis MUST:
+
+- Operate deterministically on a single input image.
+- Report measurements in linear RGB color space.
+- Provide confidence and reliability metadata.
+- Allow the caller to decide whether the result is trustworthy.
+
+Background Analysis MUST NOT:
+
+- Modify the frozen reconstruction engine.
+- Replace `reconstructPipeline()` or alter its behavior.
+- Use machine learning, segmentation, object detection, or external services.
+- Invent or hallucinate information not present in the image.
+- Guess silently when the image does not support a reliable estimate.
+
+---
+
+## 4. Scope of Phase 8.7.1
+
+**(Normative)**
+
+Phase 8.7.1 provides the first Background Analysis implementation.
+
+The following capabilities are in scope:
+
+- **Deterministic border sampling** — a configurable border strip is sampled
+  from the image perimeter.
+- **Linear RGB analysis** — sampled pixels are converted from sRGB to linear
+  RGB before any statistical computation.
+- **Mean background estimation** — the dominant background color is estimated
+  as the mean of the sampled border pixels.
+- **Per-channel variance** — population variance is reported for each linear RGB
+  channel.
+- **Per-channel range** — minimum and maximum values are reported for each
+  linear RGB channel.
+- **Edge consistency analysis** — the four image edges are compared to detect
+  non-uniform backgrounds or foreground intrusion.
+- **Confidence calculation** — a deterministic score in `[0, 1]` summarizing
+  the reliability of the estimate.
+- **Reliability reporting** — a boolean `isReliable` flag and a list of
+  human-readable concerns.
+
+**Initial strategy:** `border-mean` only.
+
+---
+
+## 5. Non-Goals
+
+**(Normative)**
+
+The following are explicitly out of scope for Phase 8.7.1:
+
+- Machine-learning segmentation.
+- AI models or trained weights.
+- Object detection or semantic image understanding.
+- Automatic foreground extraction.
+- Automatic masking.
+- Full-image background reconstruction.
+- Gradient background solving.
+- Halo removal.
+- Edge refinement.
+- Color decontamination.
+- Multi-background decomposition.
+- Transparent pixel inference.
+
+These capabilities may be considered in future Refinement milestones, but they
+are not part of the first Background Analysis implementation.
+
+---
+
+## 6. Architectural Constraints
+
+**(Normative)**
+
+Background Analysis is subject to the following architectural constraints:
+
+- It MUST be implemented inside the `src/refinement/` module.
+- It MUST remain above the frozen reconstruction core.
+- It MUST produce analysis information only; it MUST NOT control reconstruction
+  decisions.
+- It MUST NOT modify `src/reconstruction/`, `src/pipeline/`, or the public
+  API surface frozen at v0.9.0.
+- `reconstructPipeline()` MUST remain unchanged.
+- The Porter-Duff alpha reconstruction equations MUST remain unchanged.
+- The symmetric foreground reconstruction equations MUST remain unchanged.
+- Background Analysis MUST be deterministic: identical input images and
+  identical configuration MUST produce identical analysis results.
+
+---
+
+## 7. Relationship to the Frozen Reconstruction Core
+
+**(Normative)**
+
+Background Analysis is an independent optional layer. It does not alter the
+frozen reconstruction core in any way.
+
+The frozen core continues to receive background colors through the existing
+`ReconstructPipelineOptions.backgroundA` and `ReconstructPipelineOptions.backgroundB`
+parameters. The core does not know whether those values were provided manually
+or produced by Background Analysis.
+
+Background Analysis does not:
+
+- Change the Porter-Duff alpha reconstruction equations.
+- Change the symmetric foreground reconstruction equations.
+- Change the linear RGB color conversion boundary.
+- Change the validation stage.
+- Change the cleanup stage.
+- Change the PNG export stage.
+
+---
+
+## 8. Relationship to reconstructPipeline()
+
+**(Normative)**
+
+`reconstructPipeline()` remains the only entry point for reconstruction.
+
+The intended caller flow is:
+
+```
+User Application
+        │
+        ▼
+analyzeBackground(imageA)
+        │
+        ▼
+analyzeBackground(imageB)
+        │
+        ▼
+Caller evaluates reliability
+        │
+        ▼
+reconstructPipeline({
+  observationAPath,
+  observationBPath,
+  backgroundA: analyzedA.background,
+  backgroundB: analyzedB.background,
+})
+        │
+        ▼
+Frozen Core Reconstruction Engine
+```
+
+The caller remains responsible for deciding whether the analysis results are
+reliable enough to use. Background Analysis only reports measurements; it does
+not invoke `reconstructPipeline()` automatically.
+
+---
+
+## 9. Determinism Requirements
+
+**(Normative)**
+
+Background Analysis MUST be deterministic.
+
+For any fixed input image and fixed configuration, the analysis result MUST be
+identical across runs on the same implementation.
+
+Determinism is enforced by:
+
+- A fixed, documented pixel sampling order.
+- A fixed, documented border selection strategy.
+- The IEC 61966-2-1 sRGB transfer function for color conversion.
+- Deterministic arithmetic for mean, variance, range, edge comparison, and
+  confidence scoring.
+- No randomness, no probabilistic sampling, and no external services.
+
+---
+
+## 10. Mathematical Definitions
+
+**(Normative)**
+
+### 10.1 Color representation
+
+All background color values are represented as three-component vectors in
+linear RGB space:
+
+```
+B = (B_r, B_g, B_b)
+```
+
+Each component is a real number in the range `[0, 1]`.
+
+### 10.2 Border selection
+
+The analysis samples a configurable border strip of width `w` pixels from the
+image perimeter.
+
+Given an image of width `W` and height `H`, the border region is the union of:
+
+- Top edge: `x ∈ [0, W - 1]`, `y ∈ [0, w - 1]`
+- Bottom edge: `x ∈ [0, W - 1]`, `y ∈ [H - w, H - 1]`
+- Left edge: `x ∈ [0, w - 1]`, `y ∈ [w, H - w - 1]`
+- Right edge: `x ∈ [W - w, W - 1]`, `y ∈ [w, H - w - 1]`
+
+Corner pixels MUST be sampled exactly once.
+
+The effective border width is clamped to a valid range:
+
+```
+w_eff = clamp(w, 1, min(floor(W / 2), floor(H / 2)))
+```
+
+### 10.3 Sampling order
+
+Pixels MUST be enumerated in deterministic row-major order:
+
+1. Top edge, left to right, `y` increasing.
+2. Bottom edge, left to right, `y` increasing.
+3. Left edge, excluding corners, top to bottom.
+4. Right edge, excluding corners, top to bottom.
+
+### 10.4 Color conversion
+
+Each sampled pixel is converted from normalized sRGB to linear RGB using the IEC
+61966-2-1 transfer function:
+
+```
+if c_srgb <= 0.04045:
+    c_linear = c_srgb / 12.92
+else:
+    c_linear = ((c_srgb + 0.055) / 1.055)^2.4
+```
+
+where `c_srgb` is a normalized `[0, 1]` sRGB channel value.
+
+The alpha channel of the sampled pixels MUST be ignored for Phase 8.7.1.
+
+### 10.5 Mean calculation
+
+For each channel `c ∈ {r, g, b}`:
+
+```
+mean_c = (1 / N) * Σ_i sample_c(i)
+```
+
+where `N` is the number of sampled pixels.
+
+### 10.6 Variance calculation
+
+Population variance for each channel:
+
+```
+variance_c = (1 / N) * Σ_i (sample_c(i) - mean_c)^2
+```
+
+### 10.7 Range calculation
+
+For each channel:
+
+```
+min_c = min_i sample_c(i)
+max_c = max_i sample_c(i)
+range_c = max_c - min_c
+```
+
+### 10.8 Edge comparison
+
+The mean color of each of the four edges is computed independently. The edge
+inconsistency metric is the maximum linear RGB Euclidean distance between any
+pair of edge means:
+
+```
+edge_distance = max_{i,j} sqrt(
+    (mean_i_r - mean_j_r)^2 +
+    (mean_i_g - mean_j_g)^2 +
+    (mean_i_b - mean_j_b)^2
+)
+```
+
+### 10.9 Confidence calculation
+
+Confidence is a deterministic score in `[0, 1]`.
+
+The exact formula is an implementation detail that will be calibrated during
+Phase 8.7.2. The initial placeholder is:
+
+```
+confidence = clamp(1 - k1 * avg_variance - k2 * edge_distance, 0, 1)
+```
+
+where `avg_variance = (variance_r + variance_g + variance_b) / 3` and `k1`,
+`k2` are calibration constants.
+
+The calibration constants and any additional inputs MUST be documented once
+Phase 8.7.2 is complete.
+
+---
+
+## 11. Reliability Philosophy
+
+**(Informative)**
+
+AlphaForge SHOULD fail conservatively. Background Analysis MUST NOT silently
+guess when the input image does not support a reliable estimate.
+
+A result is likely reliable when:
+
+- Confidence is high.
+- Per-channel variance is low.
+- Edge distance is small.
+- The sample region is large enough relative to the image size.
+- The image border is free of foreground objects.
+
+A result is likely unreliable when:
+
+- Foreground objects touch the border.
+- The background has gradients.
+- Variance is high.
+- Edge means differ significantly.
+- The image is very small.
+- The sample region contains shadows, reflections, or textures.
+
+The caller decides whether to continue. The analysis layer only reports what it
+measures.
+
+---
+
+## 12. Known Limitations
+
+**(Informative)**
+
+The following scenarios are expected to produce unreliable or incorrect
+estimates in Phase 8.7.1:
+
+- **Foreground objects touching borders** — the sampled region includes
+  foreground pixels.
+- **Complex scenes** — cluttered borders make background estimation ambiguous.
+- **Textured backgrounds** — high local variance reduces confidence.
+- **Shadows** — dark regions near the foreground may be misclassified as
+  background.
+- **Reflections** — specular effects may contaminate border samples.
+- **Gradients** — the uniform-background assumption is violated.
+- **Very small images** — the border strip may consume the entire image.
+- **Generated assets with inconsistent backgrounds** — AI-rendered backgrounds
+  may differ from the requested color or vary across the image.
+
+---
+
+## 13. Future Evolution Roadmap
+
+**(Informative)**
+
+### Phase 8.7.2 — Background Analysis Verification
+
+- Confidence calibration against synthetic datasets.
+- Threshold validation and benchmarking.
+- Deterministic property tests.
+- Input immutability property tests.
+- Range and variance invariants.
+- Regression tests for known failure scenarios.
+
+### Phase 8.7.3 — Documentation and Examples
+
+- Usage examples.
+- Recommended workflows.
+- API documentation updates.
+- Guidance on when to trust or override analysis results.
+
+### Future Refinement Iterations
+
+- Border-median strategy for robust estimation.
+- Adaptive sampling based on image size.
+- Histogram-based background clustering.
+- Alpha-aware background analysis.
+- Edge refinement.
+- Halo reduction.
+- Color decontamination.
+
+---
+
+## 14. Implementation Notes
+
+**(Informative)**
+
+### Reusable existing code
+
+The following existing primitives are expected to be reused or extended:
+
+- `src/validation/background-validation.ts` — `measureBackgroundColor()` provides
+  border sampling and linear RGB mean/variance calculation.
+- `src/color/srgb.ts` — `srgbToLinearChannel()` provides the IEC 61966-2-1
+  transfer function.
+- `src/io/image-types.ts` — `ImageData` is the canonical input type.
+
+### Expected files
+
+During implementation, the following files are expected to be created:
+
+```
+src/refinement/
+    background-analysis.ts
+    refinement-types.ts
+    index.ts
+tests/refinement/
+    background-analysis.test.ts
+```
+
+### Dependency rules
+
+- `src/refinement/background-analysis.ts` MAY depend on `src/io`, `src/color`,
+  and `src/validation`.
+- It MUST NOT depend on `src/reconstruction` or `src/pipeline`.
+
+### Risks
+
+- Threshold calibration may be sensitive to the dataset used.
+- The `border-mean` strategy may be skewed by a small number of foreground
+  pixels near the border.
+- Border sampling assumptions may fail for a significant portion of real-world
+  AI-generated assets.
+
+---
+
+## 15. References
+
+- `ARCHITECTURE.md` — AlphaForge module architecture and dependency rules.
+- `ADR.md` — Architecture Decision Records, including ADR-015 Refinement Layer
+  Architecture.
+- `docs/specifications/alpha-reconstruction.md` — Porter-Duff alpha
+  reconstruction specification.
+- `docs/specifications/foreground-reconstruction.md` — symmetric foreground
+  reconstruction specification.
+- `docs/specifications/validation.md` — input validation and background
+  mismatch validation specification.
+
+---
+
+## 16. Relationship to Other Specifications
+
+**(Normative)**
+
+- Background Analysis operates on `ImageData` as defined by the IO layer.
+- Background Analysis uses the linear RGB color space defined by the Color
+  Science layer.
+- Background Analysis may reuse border sampling logic from the Validation layer.
+- The estimated background color is intended to be passed into
+  `reconstructPipeline()` as defined by the Pipeline specification.
+- Background Analysis does not alter the Alpha Reconstruction, Foreground
+  Reconstruction, Cleanup, or PNG Export specifications.

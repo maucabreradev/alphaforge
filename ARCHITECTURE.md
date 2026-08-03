@@ -192,7 +192,8 @@ Responsibilities:
 
 The first refinement capability is background analysis. It measures border
 pixels in linear RGB space and reports a candidate background color with
-uniformity and confidence metadata.
+uniformity and confidence metadata. See `docs/specifications/background-analysis.md`
+for the detailed specification.
 
 Refinement must never modify the reconstruction engine or the pipeline. It must
 never use machine-learning inference. It must never invent information that is

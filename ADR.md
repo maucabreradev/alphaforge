@@ -518,7 +518,8 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   - Introduce a new optional top-level module at `src/refinement/`.
   - The Refinement layer sits above the frozen core and below the Public API.
   - The first refinement capability is deterministic background analysis
-    exposed as `analyzeBackground(image)`.
+    exposed as `analyzeBackground(image)`. The detailed specification is
+    maintained in `docs/specifications/background-analysis.md`.
   - `analyzeBackground()` performs deterministic statistical analysis on image
     borders. It is not machine-learning inference, segmentation, or heuristic
     guessing.

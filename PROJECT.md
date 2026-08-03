@@ -50,12 +50,13 @@ This repository keeps its documentation close to the code so that both humans an
 - **CLAUDE.md** contains the development workflow for AI coding assistants.
 - **README.md** is the end-user quick-start and contribution entry point.
 - **CHANGELOG.md** tracks project history and releases.
-- **docs/specifications/** contains the formal technical specifications for the reconstruction pipeline:
+- **docs/specifications/** contains the formal technical specifications for the reconstruction pipeline and refinement engine:
   - `alpha-reconstruction.md` — normative alpha reconstruction specification.
   - `foreground-reconstruction.md` — normative foreground color recovery specification.
   - `cleanup.md` — normative cleanup and post-processing specification.
   - `validation.md` — normative input validation specification.
   - `png-export.md` — normative PNG export specification.
+  - `background-analysis.md` — deterministic background analysis specification.
 
 ---
 

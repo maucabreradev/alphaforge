@@ -124,7 +124,14 @@
 - [x] ADR-015
 - [x] ARCHITECTURE update
 
-### 8.7.1 — Deterministic Background Analysis
+### 8.7.1 — Background Analysis Specification and Implementation Preparation
+
+- [x] Background Analysis specification
+- [ ] Design analyzeBackground() API
+- [ ] Define result model types
+- [ ] Identify reusable validation and color primitives
+
+### 8.7.2 — Background Analysis Implementation and Verification
 
 - [ ] Implement analyzeBackground()
 - [ ] Border sampling
@@ -132,9 +139,6 @@
 - [ ] Variance calculation
 - [ ] Edge consistency calculation
 - [ ] Confidence calculation
-
-### 8.7.2 — Background Analysis Verification
-
 - [ ] Synthetic image tests
 - [ ] Confidence calibration
 - [ ] Reliability thresholds
@@ -143,9 +147,13 @@
 
 - [ ] Usage examples
 - [ ] API documentation
+- [ ] Recommended usage workflows
 
 ### 8.7.4 — Future Refinement Features
 
+- [ ] Border median strategies
+- [ ] Histogram clustering
+- [ ] Alpha-aware analysis
 - [ ] Edge refinement
 - [ ] Halo reduction
 - [ ] Color decontamination
