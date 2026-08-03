@@ -115,6 +115,21 @@ Both color conversion functions throw `Error` when the input format or buffer di
 | `ReconstructPipelineResult`         | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Result of `reconstructPipeline`.                               |
 | `ReconstructPipelineCleanupOptions` | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Configuration for optional cleanup stages inside the pipeline. |
 
+The `ReconstructPipelineOptions` object accepts an optional `trim` field of type `TrimTransparentBordersOptions`. When provided, the pipeline crops transparent borders after cleanup (or after reconstruction if cleanup is omitted) and returns the crop rectangle in `ReconstructPipelineResult.crop`.
+
+### Trim
+
+| Name                            | Status | Source file                              | Re-export location                   | Description                                                                                    |
+| ------------------------------- | ------ | ---------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `trimTransparentBorders`        | Public | `src/trim/transparent-border-trimmer.ts` | `src/trim/index.ts` → `src/index.ts` | Remove transparent borders from an alpha/foreground pair.                                      |
+| `TrimError`                     | Public | `src/trim/trim-errors.ts`                | `src/trim/index.ts` → `src/index.ts` | Error thrown when transparent-border trimming fails.                                           |
+| `DEFAULT_TRIM_ALPHA_THRESHOLD`  | Public | `src/trim/trim-types.ts`                 | `src/trim/index.ts` → `src/index.ts` | Default alpha threshold used to distinguish visible pixels from transparent margins (`0.001`). |
+| `TrimTransparentBordersOptions` | Public | `src/trim/trim-types.ts`                 | `src/trim/index.ts` → `src/index.ts` | Options for `trimTransparentBorders`.                                                          |
+| `TrimTransparentBordersResult`  | Public | `src/trim/trim-types.ts`                 | `src/trim/index.ts` → `src/index.ts` | Result of `trimTransparentBorders`.                                                            |
+| `TrimRect`                      | Public | `src/trim/trim-types.ts`                 | `src/trim/index.ts` → `src/index.ts` | Integer pixel crop rectangle returned by trimming.                                             |
+
+`trimTransparentBorders({ alpha, foreground, alphaThreshold })` scans the alpha channel and returns the smallest rectangle containing every pixel whose alpha is strictly greater than `alphaThreshold`. It returns new cropped `AlphaChannelData`, cropped `ForegroundImageData`, and the `TrimRect`. It throws `TrimError` when the inputs are invalid or when no visible pixels exist.
+
 ### Refinement
 
 | Name                         | Status | Source file                             | Re-export location                         | Description                                                                                  |
@@ -138,18 +153,19 @@ Every public error may carry a `cause?: unknown` property that preserves the ori
 
 Some errors carry additional structured context:
 
-| Error                           | `cause` | Extra properties                      |
-| ------------------------------- | ------- | ------------------------------------- |
-| `ImageLoadError`                | yes     | `context?: { path: string }`          |
-| `ValidationError`               | yes     | `issues: readonly ValidationIssue[]`  |
-| `MetadataValidationError`       | yes     | inherits `ValidationError`            |
-| `DimensionValidationError`      | yes     | inherits `ValidationError`            |
-| `BackgroundMismatchError`       | yes     | `context?: BackgroundMismatchContext` |
-| `AlphaReconstructionError`      | yes     | none                                  |
-| `ForegroundReconstructionError` | yes     | none                                  |
-| `CleanupError`                  | yes     | none                                  |
-| `ExportError`                   | yes     | `context?: { path: string }`          |
-| `PipelineError`                 | yes     | none                                  |
+| Error                           | `cause` | Extra properties                              |
+| ------------------------------- | ------- | --------------------------------------------- |
+| `ImageLoadError`                | yes     | `context?: { path: string }`                  |
+| `ValidationError`               | yes     | `issues: readonly ValidationIssue[]`          |
+| `MetadataValidationError`       | yes     | inherits `ValidationError`                    |
+| `DimensionValidationError`      | yes     | inherits `ValidationError`                    |
+| `BackgroundMismatchError`       | yes     | `context?: BackgroundMismatchContext`         |
+| `AlphaReconstructionError`      | yes     | none                                          |
+| `ForegroundReconstructionError` | yes     | none                                          |
+| `CleanupError`                  | yes     | none                                          |
+| `ExportError`                   | yes     | `context?: { path: string }`                  |
+| `PipelineError`                 | yes     | none                                          |
+| `TrimError`                     | yes     | `context?: { width: number; height: number }` |
 
 `PipelineError.cause` always contains the error raised by the failing stage, which may be any of the errors above.
 

@@ -181,6 +181,22 @@
 
 ---
 
+## Milestone 8.7.5 — Pixel-Perfect Output Cropping
+
+- [x] Architecture decision (ADR-017)
+- [x] `src/trim/` module design
+- [x] Pure `Float32Array` bounding-box scan
+- [x] `trimTransparentBorders()` public API
+- [x] `TrimError` typed error
+- [x] `alphaThreshold` option with default `0.001`
+- [x] Pipeline integration via `trim` option
+- [x] Unit tests for bounding-box removal, single pixels, edge touching, semi-transparent edges, and fully transparent error
+- [x] Property-based tests for determinism, dimensions, pixel preservation, and input immutability
+- [x] Golden-image regression tests
+- [x] `API.md`, `ARCHITECTURE.md`, `docs/specifications/trim.md`, and `TASKS.md` updates
+
+---
+
 ## Milestone 9 — CLI
 
 - [ ] Command line interface

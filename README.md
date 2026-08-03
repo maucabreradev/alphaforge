@@ -56,6 +56,24 @@ if (analysisA.isReliable && analysisB.isReliable) {
 }
 ```
 
+### Optional transparent-border trimming
+
+After reconstruction, you can remove unused transparent margins from the output.
+
+```ts
+import { reconstructPipeline } from "alphaforge";
+
+const { alpha, foreground, crop } = await reconstructPipeline({
+  observationAPath: "./render-white.png",
+  observationBPath: "./render-black.png",
+  backgroundA: [1, 1, 1],
+  backgroundB: [0, 0, 0],
+  trim: {},
+});
+
+console.log(crop); // { x, y, width, height }
+```
+
 Only the symbols exported from the package root are public. Internal modules are not covered by the stability contract.
 
 ## Project Documentation

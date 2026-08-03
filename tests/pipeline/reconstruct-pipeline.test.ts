@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { reconstructPipeline, PipelineError } from "../../src/pipeline/index.js";
+import { TrimError } from "../../src/trim/index.js";
 import { srgbToLinear } from "../../src/color/index.js";
 import { loadImage } from "../../src/io/index.js";
 import { exportPng } from "../../src/export/index.js";
@@ -464,5 +465,160 @@ describe("reconstructPipeline", () => {
 
     expect(result.alpha.width).toBe(width);
     expect(result.alpha.height).toBe(height);
+  });
+
+  it("returns original dimensions when trim is omitted", async () => {
+    const width = 32;
+    const height = 32;
+    const borderWidth = 4;
+    const referenceRgba = buildReferenceRgbaWithClearBorder(width, height, borderWidth);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "trim-default-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "trim-default-black.png"),
+    });
+
+    const result = await reconstructPipeline({
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+    });
+
+    expect(result.alpha.width).toBe(width);
+    expect(result.alpha.height).toBe(height);
+    expect(result.foreground.width).toBe(width);
+    expect(result.foreground.height).toBe(height);
+    expect(result.crop).toBeUndefined();
+  });
+
+  it("reduces dimensions when trim is enabled and transparent borders exist", async () => {
+    const width = 32;
+    const height = 32;
+    const borderWidth = 4;
+    const referenceRgba = buildReferenceRgbaWithClearBorder(width, height, borderWidth);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "trim-active-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "trim-active-black.png"),
+    });
+
+    const result = await reconstructPipeline({
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+      trim: {},
+    });
+
+    const expectedWidth = width - borderWidth * 2;
+    const expectedHeight = height - borderWidth * 2;
+
+    expect(result.alpha.width).toBe(expectedWidth);
+    expect(result.alpha.height).toBe(expectedHeight);
+    expect(result.foreground.width).toBe(expectedWidth);
+    expect(result.foreground.height).toBe(expectedHeight);
+    expect(result.crop).toEqual({
+      x: borderWidth,
+      y: borderWidth,
+      width: expectedWidth,
+      height: expectedHeight,
+    });
+  });
+
+  it("applies cleanup before trim when both are configured", async () => {
+    const width = 32;
+    const height = 32;
+    const borderWidth = 4;
+    const referenceRgba = buildReferenceRgbaWithClearBorder(width, height, borderWidth);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "trim-cleanup-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "trim-cleanup-black.png"),
+    });
+
+    const result = await reconstructPipeline({
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+      cleanup: {
+        threshold: { alphaLow: 0.05, alphaHigh: 0.95 },
+      },
+      trim: {},
+    });
+
+    const expectedWidth = width - borderWidth * 2;
+    const expectedHeight = height - borderWidth * 2;
+
+    expect(result.alpha.width).toBe(expectedWidth);
+    expect(result.alpha.height).toBe(expectedHeight);
+    expect(result.foreground.width).toBe(expectedWidth);
+    expect(result.foreground.height).toBe(expectedHeight);
+    expect(result.crop).toBeDefined();
+  });
+
+  it("throws a PipelineError wrapping TrimError when no visible pixels remain", async () => {
+    const width = 16;
+    const height = 16;
+    const referenceRgba = new Uint8Array(width * height * 4).fill(0);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "trim-empty-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "trim-empty-black.png"),
+    });
+
+    await expect(
+      reconstructPipeline({
+        observationAPath: whitePath,
+        observationBPath: blackPath,
+        backgroundA: WHITE_BACKGROUND,
+        backgroundB: BLACK_BACKGROUND,
+        trim: {},
+      }),
+    ).rejects.toThrow(PipelineError);
+
+    try {
+      await reconstructPipeline({
+        observationAPath: whitePath,
+        observationBPath: blackPath,
+        backgroundA: WHITE_BACKGROUND,
+        backgroundB: BLACK_BACKGROUND,
+        trim: {},
+      });
+      expect.fail("Expected pipeline to throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(PipelineError);
+      const pipelineError = error as PipelineError;
+      expect(pipelineError.cause).toBeInstanceOf(TrimError);
+    }
   });
 });

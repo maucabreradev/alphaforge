@@ -81,3 +81,12 @@ export type {
   BackgroundAnalysisResult,
   BackgroundAnalysisStrategy,
 } from "./refinement/index.js";
+
+export { trimTransparentBorders } from "./trim/index.js";
+export { TrimError } from "./trim/index.js";
+export {
+  DEFAULT_TRIM_ALPHA_THRESHOLD,
+  type TrimRect,
+  type TrimTransparentBordersOptions,
+  type TrimTransparentBordersResult,
+} from "./trim/index.js";

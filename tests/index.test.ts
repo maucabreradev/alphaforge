@@ -23,6 +23,9 @@ import {
   reconstructPipeline,
   PipelineError,
   analyzeBackground,
+  trimTransparentBorders,
+  TrimError,
+  DEFAULT_TRIM_ALPHA_THRESHOLD,
 } from "../src/index.js";
 import type {
   ReconstructPipelineOptions,
@@ -32,6 +35,9 @@ import type {
   BackgroundAnalysisResult,
   BackgroundAnalysisStrategy,
   ColorDecontaminationOptions,
+  TrimTransparentBordersOptions,
+  TrimTransparentBordersResult,
+  TrimRect,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -146,5 +152,37 @@ describe("alphaforge", () => {
 
     expect(options.cleanup).toBe(cleanupOptions);
     expect(result.alpha.data[0]).toBe(1);
+  });
+
+  it("exports transparent border trimming", () => {
+    expect(typeof trimTransparentBorders).toBe("function");
+    expect(typeof TrimError).toBe("function");
+    expect(typeof DEFAULT_TRIM_ALPHA_THRESHOLD).toBe("number");
+  });
+
+  it("exports transparent border trimming type surface", () => {
+    const options: TrimTransparentBordersOptions = {
+      alpha: {
+        width: 1,
+        height: 1,
+        channels: 1,
+        format: "alpha",
+        data: new Float32Array([1]),
+      },
+      foreground: {
+        width: 1,
+        height: 1,
+        channels: 3,
+        format: "linear-rgb",
+        data: new Float32Array([0, 0, 0]),
+      },
+    };
+    const result: TrimTransparentBordersResult = {
+      ...options,
+      crop: { x: 0, y: 0, width: 1, height: 1 },
+    };
+    const crop: TrimRect = result.crop;
+
+    expect(crop.width).toBe(1);
   });
 });

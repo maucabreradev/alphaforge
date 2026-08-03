@@ -4,6 +4,7 @@ import type {
   MorphologyOptions,
   NoiseRemovalOptions,
 } from "../cleanup/index.js";
+import type { TrimRect, TrimTransparentBordersOptions } from "../trim/index.js";
 
 /**
  * Configuration for optional cleanup stages inside the reconstruction pipeline.
@@ -58,6 +59,15 @@ export interface ReconstructPipelineOptions {
   readonly cleanup?: ReconstructPipelineCleanupOptions;
 
   /**
+   * Optional transparent-border trimming.
+   *
+   * When provided, the pipeline computes the tightest bounding box containing
+   * visible pixels and crops the alpha channel and foreground image before
+   * returning them.
+   */
+  readonly trim?: TrimTransparentBordersOptions;
+
+  /**
    * Optional background mismatch validation.
    *
    * When provided, the pipeline compares the declared background colors against
@@ -100,4 +110,12 @@ export interface ReconstructPipelineResult {
    * Reconstructed linear RGB foreground image.
    */
   readonly foreground: ForegroundImageData;
+
+  /**
+   * Crop rectangle applied by transparent-border trimming.
+   *
+   * Only present when the pipeline was configured with `trim` and the image
+   * contains visible pixels.
+   */
+  readonly crop?: TrimRect;
 }

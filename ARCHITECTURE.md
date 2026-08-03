@@ -139,6 +139,8 @@ src/
 
     cleanup/
 
+    trim/
+
     export/
 
     debug/
@@ -301,6 +303,22 @@ Cleanup must never invent information.
 
 ---
 
+## Trim
+
+Optional deterministic geometry transformation.
+
+Responsibilities:
+
+- remove transparent borders from reconstructed alpha/foreground pairs
+- compute the smallest integer-pixel bounding box of visible pixels
+- preserve every visible pixel exactly
+- expose the applied crop rectangle
+
+Trim is the only module in the optional post-processing layer that may change
+image geometry. It is opt-in and does not modify the reconstruction engine.
+
+---
+
 ## Export
 
 Responsible for output generation.
@@ -383,6 +401,9 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
       │           ┌─────┴─────┐
       │           │  Cleanup  │
       │           └─────┬─────┘
+      │           ┌─────┴─────┐
+      │           │    Trim   │
+      │           └─────┬─────┘
       │                 │
       └─────────────────┴─────────────────┘
                           │
@@ -393,23 +414,26 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
 
 ## Allowed dependencies
 
-| Layer | Module                      | May depend on                                                                |
-| ----- | --------------------------- | ---------------------------------------------------------------------------- |
-| 4     | CLI                         | Public API                                                                   |
-| 4     | Public API (`src/index.ts`) | Refinement, Pipeline, Validation, Reconstruction, Cleanup, Export, Color, IO |
-| 3     | Refinement                  | IO, Color                                                                    |
-| 3     | Pipeline                    | IO, Validation, Color, Reconstruction, Cleanup                               |
-| 2     | Validation                  | IO, Color                                                                    |
-| 2     | Reconstruction              | Color                                                                        |
-| 2     | Export                      | Color, Reconstruction                                                        |
-| 1     | Cleanup                     | Reconstruction                                                               |
-| 1     | Color                       | IO                                                                           |
-| 0     | IO                          | (none)                                                                       |
+| Layer | Module                      | May depend on                                                                      |
+| ----- | --------------------------- | ---------------------------------------------------------------------------------- |
+| 4     | CLI                         | Public API                                                                         |
+| 4     | Public API (`src/index.ts`) | Refinement, Pipeline, Validation, Reconstruction, Cleanup, Trim, Export, Color, IO |
+| 3     | Refinement                  | IO, Color                                                                          |
+| 3     | Pipeline                    | IO, Validation, Color, Reconstruction, Cleanup, Trim                               |
+| 2     | Validation                  | IO, Color                                                                          |
+| 2     | Reconstruction              | Color                                                                              |
+| 2     | Export                      | Color, Reconstruction                                                              |
+| 1     | Cleanup                     | Reconstruction                                                                     |
+| 1     | Trim                        | Reconstruction                                                                     |
+| 1     | Color                       | IO                                                                                 |
+| 0     | IO                          | (none)                                                                             |
 
 ## Forbidden
 
 - Export calling Cleanup
+- Export calling Trim
 - Cleanup calling Validation
+- Trim calling Validation or Export
 - Validation calling Export
 - Refinement calling Reconstruction internals
 - CLI calling algorithms directly

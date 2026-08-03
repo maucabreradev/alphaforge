@@ -26,6 +26,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-014 | Public API Freeze                                                    | Accepted |
 | ADR-015 | Refinement Layer Architecture                                        | Accepted |
 | ADR-016 | Refinement Quality Enhancement — Phase 8.7.4                         | Accepted |
+| ADR-017 | Deterministic Transparent Border Cropping                            | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -665,3 +666,73 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   deterministic, explainable, and non-ML constraints. The alpha-gated, distance
   attenuated decontamination model is a conservative, mathematically transparent
   first step for halo reduction.
+
+## ADR-017: Deterministic Transparent Border Cropping
+
+- **Status:** Accepted
+- **Context:** Milestone 8.7.5 asks for an optional post-processing capability
+  that removes unnecessary transparent margins from reconstructed assets before
+  PNG export. The feature must be deterministic, pixel-perfect, opt-in, and
+  must not modify the frozen reconstruction core. Two implementation questions
+  had to be resolved: where the capability belongs in the architecture, and
+  whether to use Sharp's existing `trim` function or a pure scan.
+- **Decision:**
+  - Introduce a new top-level module at `src/trim/` with responsibility for
+    deterministic transparent-border cropping.
+  - Expose a public function `trimTransparentBorders({ alpha, foreground,
+alphaThreshold })` that returns the cropped alpha, cropped foreground, and
+    an integer-pixel `TrimRect`.
+  - Wire the function into `reconstructPipeline()` through an optional `trim`
+    field. When `trim` is present, the pipeline applies it after cleanup (or
+    after reconstruction if cleanup is omitted) and returns the crop rectangle
+    in `ReconstructPipelineResult.crop`.
+  - Implement the bounding-box detection as a pure `Float32Array` scan over the
+    alpha channel. Do not use Sharp's `trim` operation.
+  - Use `alphaThreshold` as the option name. The default value is `0.001`.
+    Pixels with alpha strictly greater than the threshold are visible; all
+    others are treated as transparent margins. Callers may set `alphaThreshold:
+0` for mathematically exact behavior.
+  - When no pixel exceeds the threshold, throw a typed `TrimError` explaining
+    that no visible pixels exist. Do not silently return a 1×1 transparent
+    image.
+- **Rejected Alternatives:**
+  - **Extending `src/cleanup/` to include cropping:** Rejected because the
+    cleanup specification explicitly forbids non-reversible geometry changes.
+    Cropping changes geometry; keeping it separate preserves cleanup's scope.
+  - **Integrating cropping into `exportPng()`:** Rejected because export is the
+    encoding boundary and its specification forbids post-processing. Combining
+    geometry transformation with PNG encoding would also prevent callers from
+    reusing the cropped alpha/foreground outside the file write.
+  - **Using Sharp's `trim()` operation:** Rejected because it operates on the
+    final encoded RGBA buffer and would require a round-trip through sRGB
+    quantization. A pure scan preserves the exact linear alpha and foreground
+    values, is trivially inspectable, and avoids coupling geometry to the image
+    IO dependency.
+  - **Returning a 1×1 transparent image for fully-transparent inputs:**
+    Rejected because silently discarding the original canvas size is surprising
+    and makes debugging harder. A typed error keeps behavior explicit.
+  - **Using an `enabled` flag inside a `trim` object:** Rejected because the
+    presence of the option itself is sufficient to opt in. The simpler
+    `trim?: TrimTransparentBordersOptions` keeps the API minimal.
+- **Consequences:**
+
+  **Positive:**
+
+  - The frozen reconstruction core and the existing export module remain
+    unchanged.
+  - Transparent-border cropping is isolated in a dedicated, independently
+    testable module with a single responsibility.
+  - The pure scan guarantees determinism and preserves all visible pixels.
+  - The crop rectangle is exposed, enabling callers to audit the geometry
+    change.
+
+  **Negative:**
+
+  - A new module adds a small amount of project surface area.
+  - Callers who want trimming must either use `reconstructPipeline({ trim: {} })`
+    or call `trimTransparentBorders()` explicitly before `exportPng()`.
+
+- **Rationale:** A dedicated Trim module is the cleanest architectural boundary
+  for a geometry-changing optional feature. The pure alpha-channel scan aligns
+  with AlphaForge's determinism, precision, and explicit-error principles, and
+  the `alphaThreshold` semantics are simple to document and test.

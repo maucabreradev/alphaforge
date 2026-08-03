@@ -3,6 +3,7 @@ import { assertImagesValid, assertBackgroundColorsValid } from "../validation/in
 import { srgbToLinear } from "../color/index.js";
 import { reconstructAlpha, reconstructForeground } from "../reconstruction/index.js";
 import { cleanup } from "../cleanup/index.js";
+import { trimTransparentBorders } from "../trim/index.js";
 import { PipelineError } from "./pipeline-errors.js";
 import type { ReconstructPipelineOptions, ReconstructPipelineResult } from "./pipeline-types.js";
 
@@ -68,22 +69,35 @@ export async function reconstructPipeline(
       alpha,
     });
 
-    if (options.cleanup === undefined) {
-      return { alpha, foreground };
+    let currentAlpha = alpha;
+    let currentForeground = foreground;
+
+    if (options.cleanup !== undefined) {
+      const cleanupResult = cleanup({
+        alpha: currentAlpha,
+        foreground: currentForeground,
+        threshold: options.cleanup.threshold,
+        noiseRemoval: options.cleanup.noiseRemoval,
+        morphology: options.cleanup.morphology,
+      });
+      currentAlpha = cleanupResult.alpha;
+      currentForeground = cleanupResult.foreground ?? currentForeground;
     }
 
-    const cleanupResult = cleanup({
-      alpha,
-      foreground,
-      threshold: options.cleanup.threshold,
-      noiseRemoval: options.cleanup.noiseRemoval,
-      morphology: options.cleanup.morphology,
-    });
+    if (options.trim !== undefined) {
+      const trimResult = trimTransparentBorders({
+        alpha: currentAlpha,
+        foreground: currentForeground,
+        alphaThreshold: options.trim.alphaThreshold,
+      });
+      return {
+        alpha: trimResult.alpha,
+        foreground: trimResult.foreground,
+        crop: trimResult.crop,
+      };
+    }
 
-    return {
-      alpha: cleanupResult.alpha,
-      foreground: cleanupResult.foreground ?? foreground,
-    };
+    return { alpha: currentAlpha, foreground: currentForeground };
   } catch (error) {
     throw new PipelineError("Reconstruction pipeline failed", { cause: error });
   }
