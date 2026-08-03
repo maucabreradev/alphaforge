@@ -24,6 +24,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-012 | Background Validation Before Inference                               | Accepted |
 | ADR-013 | Core Freeze                                                          | Accepted |
 | ADR-014 | Public API Freeze                                                    | Accepted |
+| ADR-015 | Refinement Layer Architecture                                        | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -501,3 +502,73 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   correctness guarantees at the boundary where consumers interact with the
   library, while still allowing the project to grow through optional, composable
   extension layers.
+
+## ADR-015: Refinement Layer Architecture
+
+- **Status:** Accepted
+- **Context:** AlphaForge Core Freeze v0.9.0 completed the deterministic
+  reconstruction engine and froze the public API. The current pipeline requires
+  callers to provide the background colors used to render the two observations.
+  In practice, AI-generated images often use backgrounds that differ slightly
+  from the requested colors, making automatic background detection a desirable
+  convenience feature. Before adding such a feature, the project needs a clear
+  architectural boundary that preserves the frozen core while allowing optional,
+  deterministic analysis to operate on input images.
+- **Decision:**
+  - Introduce a new optional top-level module at `src/refinement/`.
+  - The Refinement layer sits above the frozen core and below the Public API.
+  - The first refinement capability is deterministic background analysis
+    exposed as `analyzeBackground(image)`.
+  - `analyzeBackground()` performs deterministic statistical analysis on image
+    borders. It is not machine-learning inference, segmentation, or heuristic
+    guessing.
+  - The initial analysis strategy is `border-mean` only: border sampling,
+    linear RGB conversion, variance measurement, edge consistency measurement,
+    and a deterministic confidence score.
+  - The result model reports success, reliability, and concerns through
+    structured fields (`background`, `variance`, `range`, `confidence`,
+    `isReliable`, `concerns`).
+  - No public refinement error hierarchy is introduced in the first milestone.
+    Errors are represented as concerns in the result model until implementation
+    experience justifies a typed error contract.
+  - The frozen `reconstructPipeline()` remains unchanged. Callers explicitly
+    pass analysis results into the existing pipeline if they choose to use them.
+  - No `refineAndReconstructPipeline()` wrapper is introduced at this stage.
+  - Future strategies such as border-median, histogram clustering, edge
+    refinement, halo reduction, and color decontamination may be added later as
+    separate optional strategies under `src/refinement/`.
+- **Rejected Alternatives:**
+  - **Modifying `reconstructPipeline()` to accept optional backgrounds:**
+    Rejected because it would change the required status of existing public
+    parameters and risk coupling convenience behavior to the frozen pipeline.
+  - **Creating `refineAndReconstructPipeline()`:** Rejected because the first
+    milestone should demonstrate analysis in isolation. A convenience wrapper
+    can be reconsidered after the analysis API has been validated.
+  - **Introducing ML-based segmentation:** Rejected because it violates the
+    project constitution: no machine-learning inference, deterministic behavior
+    is mandatory, and background analysis must be explainable.
+  - **Adding refinement error classes before implementation:** Rejected because
+    the failure modes and caller expectations are not yet validated by working
+    code. A result model with `isReliable` and `concerns` is sufficient for the
+    first iteration.
+- **Consequences:**
+  **Positive:**
+  - The frozen reconstruction engine and public API remain untouched.
+  - Background analysis is isolated in a dedicated, independently testable
+    module.
+  - The API naming (`analyzeBackground`) communicates deterministic analysis,
+    not probabilistic inference.
+  - Future refinement strategies can be added without modifying the core.
+  - Callers retain full control over whether to trust and use the analysis
+    results.
+
+  **Negative:**
+  - Users must manually pass analyzed background colors into the existing
+    pipeline until a convenience wrapper is added later.
+  - The result model is intentionally simple and may need refinement as more
+    strategies are introduced.
+- **Rationale:** A dedicated Refinement layer preserves the Core Freeze while
+  providing a clear extension point for deterministic, explainable analysis.
+  Starting with a minimal `border-mean` strategy and a result model keeps the
+  change small, observable, and aligned with the project's determinism and
+  explicitness principles.

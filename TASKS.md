@@ -118,9 +118,34 @@
 
 ## Milestone 8.7 — Refinement Engine
 
-- [ ] Optional deterministic background analysis
-- [ ] Optional background inference pipeline integration
-- [ ] Background detection tests and documentation
+### 8.7.0 — Refinement Architecture Design
+
+- [x] Architecture proposal
+- [x] ADR-015
+- [x] ARCHITECTURE update
+
+### 8.7.1 — Deterministic Background Analysis
+
+- [ ] Implement analyzeBackground()
+- [ ] Border sampling
+- [ ] Linear RGB analysis
+- [ ] Variance calculation
+- [ ] Edge consistency calculation
+- [ ] Confidence calculation
+
+### 8.7.2 — Background Analysis Verification
+
+- [ ] Synthetic image tests
+- [ ] Confidence calibration
+- [ ] Reliability thresholds
+
+### 8.7.3 — Documentation and Examples
+
+- [ ] Usage examples
+- [ ] API documentation
+
+### 8.7.4 — Future Refinement Features
+
 - [ ] Edge refinement
 - [ ] Halo reduction
 - [ ] Color decontamination

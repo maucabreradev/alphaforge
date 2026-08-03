@@ -90,6 +90,9 @@ CLI
 Public API
  │
  ▼
+Refinement (optional)
+ │
+ ▼
 Pipeline
  │
  ├─────────────┐
@@ -103,6 +106,9 @@ Utilities    Color Science
         ▼
      Image IO
 ```
+
+Refinement is an optional analysis layer. It produces information consumed by
+callers; it does not modify the frozen reconstruction engine or the pipeline.
 
 Dependencies always point downward.
 
@@ -120,6 +126,8 @@ src/
     api/
 
     cli/
+
+    refinement/
 
     pipeline/
 
@@ -169,6 +177,30 @@ Responsibilities:
 The current public API boundary is `src/index.ts`. A dedicated `src/api/` module may be introduced in a future milestone if the public surface grows beyond what the package root can cleanly express.
 
 Must never contain image processing logic.
+
+---
+
+## Refinement
+
+Optional deterministic analysis of input assets.
+
+Responsibilities:
+
+- analyze image content before reconstruction
+- report statistical measurements, confidence scores, and reliability concerns
+- provide information that callers may use to configure the frozen pipeline
+
+The first refinement capability is background analysis. It measures border
+pixels in linear RGB space and reports a candidate background color with
+uniformity and confidence metadata.
+
+Refinement must never modify the reconstruction engine or the pipeline. It must
+never use machine-learning inference. It must never invent information that is
+not derivable deterministically from the input image.
+
+Refinement may depend on IO, Color, and Validation for primitives such as
+border sampling and color space conversion. It must not depend on Reconstruction
+internals.
 
 ---
 
@@ -322,14 +354,19 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
                 │     CLI      │
                 └──────┬───────┘
                        │
-                ┌──────┴───────┐
-                │  Public API    │
-                │ (src/index.ts) │
-                └──────┬───────┘
-                       │
-                ┌──────┴───────┐
-                │    Pipeline    │
-                └──────┬───────┘
+                 ┌──────┴───────┐
+                 │  Public API    │
+                 │ (src/index.ts) │
+                 └──────┬───────┘
+                        │
+                 ┌──────┴───────┐
+                 │   Refinement   │
+                 │  (optional)    │
+                 └──────┬───────┘
+                        │
+                 ┌──────┴───────┐
+                 │    Pipeline    │
+                 └──────┬───────┘
                        │
    ┌───────────────────┼───────────────────┐
    │                   │                   │
@@ -358,7 +395,8 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
 | Layer | Module                      | May depend on                                                    |
 | ----- | --------------------------- | ---------------------------------------------------------------- |
 | 4     | CLI                         | Public API                                                       |
-| 4     | Public API (`src/index.ts`) | Pipeline, Validation, Reconstruction, Cleanup, Export, Color, IO |
+| 4     | Public API (`src/index.ts`) | Refinement, Pipeline, Validation, Reconstruction, Cleanup, Export, Color, IO |
+| 3     | Refinement                  | IO, Validation, Color                                            |
 | 3     | Pipeline                    | IO, Validation, Color, Reconstruction, Cleanup                   |
 | 2     | Validation                  | IO, Color                                                        |
 | 2     | Reconstruction              | Color                                                            |
@@ -372,6 +410,7 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
 - Export calling Cleanup
 - Cleanup calling Validation
 - Validation calling Export
+- Refinement calling Reconstruction internals
 - CLI calling algorithms directly
 - IO performing mathematical operations
 - Circular dependencies
@@ -573,7 +612,11 @@ Metrics
 Plugins
 ```
 
-A future optional **Refinement** layer may sit above the core engine. It would consume deterministic core output and apply optional visual improvements such as background inference or edge-aware filters. It must not modify the reconstruction engine or alter its deterministic output.
+The optional **Refinement** layer sits above the frozen core. It may analyze
+input images (for example, background color analysis) or consume deterministic
+core output (for example, edge refinement, halo reduction, or color
+decontamination). It must not modify the reconstruction engine or alter its
+deterministic output. Refinement features must remain optional and composable.
 
 The architecture should remain open for extension but closed for modification.
 
