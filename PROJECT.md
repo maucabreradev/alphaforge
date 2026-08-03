@@ -66,7 +66,7 @@ AlphaForge Core is **frozen**.
 
 The deterministic reconstruction pipeline is implemented and tested: image loading, input validation, optional background validation, linear RGB color conversion, Porter-Duff alpha reconstruction, symmetric foreground reconstruction, optional cleanup, and PNG export. The public API surface is frozen and documented in `API.md`.
 
-Future work will add optional, composable refinement layers outside the core engine.
+The Refinement Engine is implemented as an optional layer above the frozen core. Its first capability, deterministic background analysis via `analyzeBackground()`, is now implemented, calibrated, documented, and exposed through the public API in `API.md` and `src/index.ts`.
 
 ---
 
@@ -85,8 +85,11 @@ The following milestones are complete:
 - Pipeline Orchestration: end-to-end reconstruction pipeline.
 - Core Mathematical Hardening: observation-order invariance for foreground reconstruction.
 - Background Validation Hardening: optional declared-vs-measured background color validation.
+- Core Stabilization / Core Freeze: frozen Core API and mathematical reconstruction engine.
+- Refinement Engine (internal): deterministic background analysis via `analyzeBackground()`.
+- Refinement Engine Public API Stabilization: background analysis exposed as a public API.
 
-The active milestone is **Core Stabilization / Core Freeze**, which finalizes the Core API and freezes the mathematical reconstruction engine.
+The active milestone is **Milestone 9 — CLI**, which provides command-line access to the public API.
 
 ---
 
@@ -182,7 +185,7 @@ Future versions may include additional deterministic processing modules, includi
 - Automatic quality reports
 - Image alignment verification
 - Advanced cleanup filters
-- Optional refinement subsystem
+- Additional Refinement strategies (border-median, alpha-aware analysis, edge refinement, halo reduction, color decontamination)
 - Asset optimization
 - WebAssembly support
 - GPU acceleration

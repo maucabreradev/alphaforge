@@ -68,3 +68,10 @@ export type {
 export { exportPng } from "./export/index.js";
 export { ExportError } from "./export/index.js";
 export type { ExportPngOptions, ExportResult } from "./export/index.js";
+
+export { analyzeBackground } from "./refinement/index.js";
+export type {
+  BackgroundAnalysisOptions,
+  BackgroundAnalysisResult,
+  BackgroundAnalysisStrategy,
+} from "./refinement/index.js";

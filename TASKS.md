@@ -131,23 +131,24 @@
 - [x] Define result model types
 - [x] Identify reusable validation and color primitives
 
-### 8.7.2 — Background Analysis Implementation and Verification
+### 8.7.2 — Background Analysis Implementation, Tests and Calibration
 
-- [ ] Implement analyzeBackground()
-- [ ] Border sampling
-- [ ] Linear RGB analysis
-- [ ] Variance calculation
-- [ ] Edge consistency calculation
-- [ ] Confidence calculation
-- [ ] Synthetic image tests
-- [ ] Confidence calibration
-- [ ] Reliability thresholds
+- [x] Implement analyzeBackground()
+- [x] Border sampling
+- [x] Linear RGB analysis
+- [x] Variance calculation
+- [x] Edge consistency calculation
+- [x] Confidence calculation
+- [x] Synthetic image tests
+- [x] Confidence calibration
+- [x] Reliability thresholds
+- [x] Calibrated thresholds documented in specification
 
 ### 8.7.3 — Documentation and Examples
 
-- [ ] Usage examples
-- [ ] API documentation
-- [ ] Recommended usage workflows
+- [x] Usage examples
+- [x] API documentation
+- [x] Recommended usage workflows
 
 ### 8.7.4 — Future Refinement Features
 

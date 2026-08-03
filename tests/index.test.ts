@@ -19,11 +19,15 @@ import {
   DEFAULT_BACKGROUND_MISMATCH_THRESHOLD,
   reconstructPipeline,
   PipelineError,
+  analyzeBackground,
 } from "../src/index.js";
 import type {
   ReconstructPipelineOptions,
   ReconstructPipelineResult,
   ReconstructPipelineCleanupOptions,
+  BackgroundAnalysisOptions,
+  BackgroundAnalysisResult,
+  BackgroundAnalysisStrategy,
 } from "../src/index.js";
 
 describe("alphaforge", () => {
@@ -68,6 +72,31 @@ describe("alphaforge", () => {
   it("exports pipeline", () => {
     expect(typeof reconstructPipeline).toBe("function");
     expect(typeof PipelineError).toBe("function");
+  });
+
+  it("exports background analysis", () => {
+    expect(typeof analyzeBackground).toBe("function");
+  });
+
+  it("exports background analysis type surface", () => {
+    const strategy: BackgroundAnalysisStrategy = "border-mean";
+    const options: BackgroundAnalysisOptions = {
+      borderWidth: 4,
+      strategy,
+    };
+    const result: BackgroundAnalysisResult = {
+      background: [0, 0, 0],
+      strategy,
+      variance: [0, 0, 0],
+      range: [0, 0, 0],
+      confidence: 1,
+      sampleCount: 100,
+      isReliable: true,
+      concerns: [],
+    };
+
+    expect(options.strategy).toBe(strategy);
+    expect(result.background).toEqual([0, 0, 0]);
   });
 
   it("exports pipeline type surface", () => {

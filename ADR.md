@@ -423,6 +423,11 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   - Until `v1.0.0`, the public API is frozen as part of the Core Freeze
     milestone. Necessary corrections to demonstrable defects may still occur
     under the `v0.x` line.
+  - This freeze applies to the existing public API surface documented at the
+    time of the Core Freeze. New optional public modules or functions may be
+    added as compatible extensions under the `v0.x` line when explicitly
+    authorized by a later accepted ADR, provided they do not modify the frozen
+    core API or alter existing public API behavior.
   - After `v1.0.0`, the project follows Semantic Versioning:
     - Patch releases may fix bugs without changing public API behavior.
     - Minor releases may add compatible public API surface area.
@@ -568,6 +573,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
     pipeline until a convenience wrapper is added later.
   - The result model is intentionally simple and may need refinement as more
     strategies are introduced.
+
 - **Rationale:** A dedicated Refinement layer preserves the Core Freeze while
   providing a clear extension point for deterministic, explainable analysis.
   Starting with a minimal `border-mean` strategy and a result model keeps the

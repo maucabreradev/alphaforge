@@ -110,7 +110,20 @@ Both color conversion functions throw `Error` when the input format or buffer di
 | `ReconstructPipelineResult`         | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Result of `reconstructPipeline`.                               |
 | `ReconstructPipelineCleanupOptions` | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Configuration for optional cleanup stages inside the pipeline. |
 
-Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.
+### Refinement
+
+| Name                         | Status | Source file                             | Re-export location                         | Description                                                               |
+| ---------------------------- | ------ | --------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
+| `analyzeBackground`          | Public | `src/refinement/background-analysis.ts` | `src/refinement/index.ts` → `src/index.ts` | Analyze an image border and estimate the background color.                |
+| `BackgroundAnalysisOptions`  | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Options for `analyzeBackground`.                                          |
+| `BackgroundAnalysisResult`   | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Estimated background color, reliability metrics, and diagnostic concerns. |
+| `BackgroundAnalysisStrategy` | Public | `src/refinement/refinement-types.ts`    | `src/refinement/index.ts` → `src/index.ts` | Supported analysis strategy. Phase 8.7.3 supports `"border-mean"` only.   |
+
+The `concerns` field of `BackgroundAnalysisResult` is diagnostic only. The exact strings inside `concerns` are not part of the public API stability contract and may change without notice.
+
+`analyzeBackground()` throws `Error` when the input is not a valid RGBA8 `ImageData` (for example, when the format is not `"rgba8"`, the channel count is not `4`, dimensions are not positive, or the buffer size does not match the declared dimensions). It also throws `Error` when an unsupported `strategy` is requested.
+
+Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, `aggregateAlphaEstimates`, and the calibration constants used by `analyzeBackground` are intentionally omitted because they are not re-exported from the package root.
 
 ## Error Contract
 

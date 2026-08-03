@@ -18,16 +18,42 @@ npm install alphaforge
 
 ## Usage
 
+### Reconstruction pipeline
+
 ```ts
 import { reconstructPipeline } from "alphaforge";
 
-await reconstructPipeline({
+const { alpha, foreground } = await reconstructPipeline({
   observationAPath: "./render-white.png",
   observationBPath: "./render-black.png",
   backgroundA: [1, 1, 1],
   backgroundB: [0, 0, 0],
-  outputPath: "./result.png",
 });
+```
+
+### Optional background analysis
+
+AlphaForge can estimate the background color from the image border before reconstruction. The estimate is optional and must be checked for reliability.
+
+```ts
+import { loadImage, analyzeBackground, reconstructPipeline } from "alphaforge";
+
+const imageA = await loadImage("./render-white.png");
+const imageB = await loadImage("./render-black.png");
+
+const analysisA = analyzeBackground(imageA);
+const analysisB = analyzeBackground(imageB);
+
+if (analysisA.isReliable && analysisB.isReliable) {
+  const { alpha, foreground } = await reconstructPipeline({
+    observationAPath: "./render-white.png",
+    observationBPath: "./render-black.png",
+    backgroundA: analysisA.background,
+    backgroundB: analysisB.background,
+  });
+} else {
+  // Fallback: use declared colors, retry the capture, or prompt the user.
+}
 ```
 
 Only the symbols exported from the package root are public. Internal modules are not covered by the stability contract.
@@ -89,12 +115,12 @@ AlphaForge combines unit testing, integration testing, and property-based testin
 
 AlphaForge is pre-1.0. The Core mathematical engine and the public API are frozen as of v0.9.0. Necessary corrections to demonstrable defects may still occur under the 0.x line, but the reconstruction pipeline will not change for visual preference or convenience.
 
-Future improvements, including CLI support, automatic background inference, and edge-aware refinement, will be implemented as optional layers outside the core engine.
+Future improvements, including CLI support and edge-aware refinement, will be implemented as optional layers outside the core engine.
 
 ## Limitations
 
 - **No CLI yet.** The current release is a TypeScript library only.
-- **No automatic background inference.** Background colors must be declared by the caller; optional background validation can detect mismatches.
+- **Optional background analysis.** `analyzeBackground()` can estimate background colors from image borders, but the caller must check `isReliable` and decide whether to use the estimate.
 - **Refinement features are not part of the core.** Edge refinement, halo reduction, and color decontamination are planned for future milestones.
 
 ## Maintainer

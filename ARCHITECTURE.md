@@ -199,9 +199,9 @@ Refinement must never modify the reconstruction engine or the pipeline. It must
 never use machine-learning inference. It must never invent information that is
 not derivable deterministically from the input image.
 
-Refinement may depend on IO, Color, and Validation for primitives such as
-border sampling and color space conversion. It must not depend on Reconstruction
-internals.
+Refinement may depend on IO and Color for primitives such as the ImageData
+type and color space conversion. It must not depend on Validation,
+Reconstruction, or Pipeline internals.
 
 ---
 
@@ -393,18 +393,18 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
 
 ## Allowed dependencies
 
-| Layer | Module                      | May depend on                                                    |
-| ----- | --------------------------- | ---------------------------------------------------------------- |
-| 4     | CLI                         | Public API                                                       |
+| Layer | Module                      | May depend on                                                                |
+| ----- | --------------------------- | ---------------------------------------------------------------------------- |
+| 4     | CLI                         | Public API                                                                   |
 | 4     | Public API (`src/index.ts`) | Refinement, Pipeline, Validation, Reconstruction, Cleanup, Export, Color, IO |
-| 3     | Refinement                  | IO, Validation, Color                                            |
-| 3     | Pipeline                    | IO, Validation, Color, Reconstruction, Cleanup                   |
-| 2     | Validation                  | IO, Color                                                        |
-| 2     | Reconstruction              | Color                                                            |
-| 2     | Export                      | Color, Reconstruction                                            |
-| 1     | Cleanup                     | Reconstruction                                                   |
-| 1     | Color                       | IO                                                               |
-| 0     | IO                          | (none)                                                           |
+| 3     | Refinement                  | IO, Color                                                                    |
+| 3     | Pipeline                    | IO, Validation, Color, Reconstruction, Cleanup                               |
+| 2     | Validation                  | IO, Color                                                                    |
+| 2     | Reconstruction              | Color                                                                        |
+| 2     | Export                      | Color, Reconstruction                                                        |
+| 1     | Cleanup                     | Reconstruction                                                               |
+| 1     | Color                       | IO                                                                           |
+| 0     | IO                          | (none)                                                                       |
 
 ## Forbidden
 

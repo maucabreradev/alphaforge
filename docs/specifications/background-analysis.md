@@ -1,11 +1,11 @@
 # Background Analysis Specification
 
-## AlphaForge Refinement Engine — Phase 8.7.1
+## AlphaForge Refinement Engine — Phase 8.7.2
 
-**Version:** 0.2.0
+**Version:** 0.3.0
 
-**Status:** Design. This document defines the planned deterministic background
-analysis capability for the AlphaForge Refinement layer.
+**Status:** Implemented and calibrated. This document defines the deterministic
+background analysis capability for the AlphaForge Refinement layer.
 
 ---
 
@@ -69,11 +69,11 @@ Background Analysis MUST NOT:
 
 ---
 
-## 4. Scope of Phase 8.7.1
+## 4. Scope of Phase 8.7.2
 
 **(Normative)**
 
-Phase 8.7.1 provides the first Background Analysis implementation.
+Phase 8.7.2 provides the first Background Analysis implementation.
 
 The following capabilities are in scope:
 
@@ -134,7 +134,7 @@ The following alternative input contracts are explicitly rejected:
   leaks IO concerns into the analysis API.
 
 The input image MUST have `format: "rgba8"` and `channels: 4`. Analyzing other
-formats is out of scope for Phase 8.7.1.
+formats is out of scope for Phase 8.7.2.
 
 ### 5.2 Options
 
@@ -142,13 +142,16 @@ formats is out of scope for Phase 8.7.1.
 interface BackgroundAnalysisOptions {
   /**
    * Width of the border strip to sample, in pixels.
-   * Defaults to the library-wide default border width.
+   * Defaults to the Refinement default border width.
+   *
+   * Refinement owns this default independently of the Validation layer default;
+   * the two modules intentionally do not share a single border-width constant.
    */
   readonly borderWidth?: number;
 
   /**
    * Analysis strategy.
-   * Phase 8.7.1 supports "border-mean" only.
+   * Phase 8.7.2 supports "border-mean" only.
    */
   readonly strategy?: BackgroundAnalysisStrategy;
 }
@@ -208,7 +211,7 @@ are not part of the API compatibility contract and may change without notice.
 
 **(Normative)**
 
-The following are explicitly out of scope for Phase 8.7.1:
+The following are explicitly out of scope for Phase 8.7.2:
 
 - Machine-learning segmentation.
 - AI models or trained weights.
@@ -387,7 +390,7 @@ else:
 
 where `c_srgb` is a normalized `[0, 1]` sRGB channel value.
 
-The alpha channel of the sampled pixels MUST be ignored for Phase 8.7.1.
+The alpha channel of the sampled pixels MUST be ignored for Phase 8.7.2.
 
 ### 11.5 Mean calculation
 
@@ -490,12 +493,20 @@ confidence = varianceScore * edgeScore * sampleScore
 
 #### 11.9.6 Threshold calibration
 
-The numeric values for `varianceTolerance`, `edgeTolerance`, and
-`requiredSampleCount` are not defined in Phase 8.7.1. They will be calibrated
-in Phase 8.7.2 using synthetic image datasets.
+The numeric values were calibrated in Phase 8.7.2 using synthetic image
+datasets. The final values are:
 
-The calibrated values and the `isReliable` threshold will be documented in the
-specification once Phase 8.7.2 is complete.
+| Constant               | Calibrated value |
+| ---------------------- | ---------------- |
+| `varianceTolerance`    | `0.0002`         |
+| `edgeTolerance`        | `0.05`           |
+| `requiredSampleCount`  | `100`            |
+| `reliabilityThreshold` | `0.85`           |
+
+These values are internal implementation constants used by the default
+`border-mean` strategy. They are not part of the public API stability contract,
+are not exported from the package root, and may be revisited in future phases if
+additional strategies require different tolerances.
 
 ---
 
@@ -512,7 +523,7 @@ The `isReliable` boolean is derived from the confidence score:
 isReliable = confidence >= reliabilityThreshold
 ```
 
-The value of `reliabilityThreshold` will be calibrated in Phase 8.7.2.
+The calibrated threshold is `reliabilityThreshold = 0.85`.
 
 A result is likely reliable when:
 
@@ -541,7 +552,7 @@ measures.
 **(Informative)**
 
 The following scenarios are expected to produce unreliable or incorrect
-estimates in Phase 8.7.1:
+estimates in Phase 8.7.2:
 
 - **Foreground objects touching borders** — the sampled region includes
   foreground pixels.
@@ -561,21 +572,26 @@ estimates in Phase 8.7.1:
 
 **(Informative)**
 
-### Phase 8.7.2 — Background Analysis Verification
+### Phase 8.7.2 — Background Analysis Implementation, Tests and Calibration
 
+Completed in this phase:
+
+- `analyzeBackground()` implementation.
+- Deterministic border sampling, linear RGB analysis, and border statistics.
+- Variance, edge consistency, and confidence scoring.
 - Confidence calibration against synthetic datasets.
 - Threshold validation and benchmarking.
-- Deterministic property tests.
-- Input immutability property tests.
-- Range and variance invariants.
-- Regression tests for known failure scenarios.
+- Unit, property-based, and regression tests.
+- Input immutability and range/variance invariants.
 
 ### Phase 8.7.3 — Documentation and Examples
 
-- Usage examples.
-- Recommended workflows.
-- API documentation updates.
-- Guidance on when to trust or override analysis results.
+Completed in this phase:
+
+- Usage examples added to this specification and to `README.md`.
+- Recommended workflows documented.
+- `API.md` updated to register the public Refinement API.
+- Guidance on evaluating `isReliable` and overriding analysis results.
 
 ### Future Refinement Iterations
 
@@ -595,7 +611,7 @@ estimates in Phase 8.7.1:
 
 ### 15.1 Reusable existing code
 
-The following existing primitives are expected to be reused:
+The following existing primitives are reused by Refinement:
 
 - `src/color/srgb.ts` — `srgbToLinearChannel()` provides the IEC 61966-2-1
   transfer function.
@@ -621,9 +637,9 @@ The responsibilities are separated as follows:
 The only neutral primitive that Refinement may reuse from outside the
 Refinement module is the color conversion utility in `src/color/srgb.ts`.
 
-### 15.3 Expected files
+### 15.3 Created files
 
-During implementation, the following files are expected to be created:
+The following files were created during implementation:
 
 ```
 src/refinement/
@@ -632,6 +648,9 @@ src/refinement/
     index.ts
 tests/refinement/
     background-analysis.test.ts
+    background-analysis-properties.test.ts
+    background-analysis-calibration.test.ts
+    background-analysis-integration.test.ts
 ```
 
 ### 15.4 Dependency rules
@@ -678,3 +697,92 @@ tests/refinement/
   `reconstructPipeline()` as defined by the Pipeline specification.
 - Background Analysis does not alter the Alpha Reconstruction, Foreground
   Reconstruction, Cleanup, or PNG Export specifications.
+
+---
+
+## 18. Usage Examples
+
+**(Informative)**
+
+### Example 1 — Load an image and read the estimated background
+
+```ts
+import { loadImage, analyzeBackground } from "alphaforge";
+
+const image = await loadImage("./render-white.png");
+const analysis = analyzeBackground(image);
+
+console.log("Estimated background:", analysis.background);
+```
+
+### Example 2 — Check reliability before using the estimate
+
+```ts
+import { loadImage, analyzeBackground } from "alphaforge";
+
+const image = await loadImage("./render-white.png");
+const analysis = analyzeBackground(image);
+
+if (analysis.isReliable) {
+  console.log("Background is reliable:", analysis.background);
+} else {
+  console.warn("Background estimate is unreliable:", analysis.concerns);
+}
+```
+
+### Example 3 — Typical automatic background inference workflow
+
+```ts
+import { loadImage, analyzeBackground, reconstructPipeline } from "alphaforge";
+
+const imageA = await loadImage("./render-white.png");
+const imageB = await loadImage("./render-black.png");
+
+const analysisA = analyzeBackground(imageA);
+const analysisB = analyzeBackground(imageB);
+
+if (!analysisA.isReliable || !analysisB.isReliable) {
+  // Caller decides what to do when inference is not reliable.
+  throw new Error("Automatic background inference is not reliable enough.");
+}
+
+const result = await reconstructPipeline({
+  observationAPath: "./render-white.png",
+  observationBPath: "./render-black.png",
+  backgroundA: analysisA.background,
+  backgroundB: analysisB.background,
+});
+```
+
+### Example 4 — Handling unreliable analyses
+
+```ts
+import { loadImage, analyzeBackground } from "alphaforge";
+
+const image = await loadImage("./render-white.png");
+const analysis = analyzeBackground(image);
+
+if (!analysis.isReliable) {
+  // Options for the caller:
+  // 1. Prompt the user for manual background colors.
+  // 2. Retry the capture with a cleaner, more uniform background.
+  // 3. Skip automatic inference and use declared colors instead.
+  console.log("Falling back to manually declared background colors.");
+}
+```
+
+---
+
+## 19. Recommended Workflow
+
+**(Informative)**
+
+The recommended workflow for automatic background inference is:
+
+1. Load each observation with `loadImage()`.
+2. Run `analyzeBackground()` on each observation independently.
+3. Inspect `isReliable` for each result.
+4. If both results are reliable, pass `analysis.background` into `reconstructPipeline()` as `backgroundA` and `backgroundB`.
+5. If either result is unreliable, do not silently continue. Either request manual background colors, retry the capture, or skip automatic inference.
+
+`analyzeBackground()` is deterministic and stateless. It only reports measurements; it never modifies the frozen reconstruction engine and never decides whether to proceed on behalf of the caller.
