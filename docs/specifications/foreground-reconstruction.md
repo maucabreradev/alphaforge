@@ -2,12 +2,10 @@
 
 ## AlphaForge Reconstruction Pipeline — Part 2
 
-**Version:** 0.1.0-draft
+**Version:** 1.0.0
 
-**Status:** Draft technical specification. This document defines normative
-requirements for future implementations of AlphaForge foreground reconstruction.
-
-**Branch:** `feature/algorithm-specification`
+**Status:** Stable. This document defines normative requirements for the
+AlphaForge foreground reconstruction stage.
 
 ---
 
@@ -370,10 +368,10 @@ Alpha channels can be represented in two common forms:
 This specification recovers the straight foreground color `F`. The equations in
 Section 4.3 are defined for straight alpha.
 
-A future export stage MAY convert to premultiplied alpha for storage or pipeline
-convenience. The decision to store straight or premultiplied alpha in the final
-PNG export is outside the scope of this specification and will be made in a
-future milestone. PNG files conventionally use straight alpha.
+The final PNG export stage stores straight alpha, as described in
+`png-export.md`. A future optional refinement MAY convert to premultiplied alpha
+for storage or pipeline convenience, but the reconstruction core always produces
+straight foreground color values.
 
 ### 13.3 Near-zero alpha handling
 
@@ -408,17 +406,3 @@ Future benchmarks SHOULD evaluate:
   Computer Graphics_, 30, 259–268.
 - Wallace, B. A. (1981). Merging and transformation of raster images for cartoon
   animation. _ACM SIGGRAPH Computer Graphics_, 15(3), 253–262.
-
----
-
-## 14. Change Log
-
-**(Informative)**
-
-- **0.1.0-draft** — Initial specification for Milestone 4.
-- **0.1.1-draft** — Replaced implementation-defined `α_min` with mandatory
-  `ALPHA_THRESHOLD = 0.01`, specified black fallback `(0.0, 0.0, 0.0)`, and
-  clarified strict clamping to [0.0, 1.0] for the recovered foreground color.
-- **0.1.2-draft** — Required two observations for foreground reconstruction,
-  introduced symmetric averaging of per-observation foreground estimates, and
-  mandated observation-order invariance.

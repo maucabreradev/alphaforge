@@ -21,7 +21,8 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-009 | Use Float32Array and LinearImageData for linear RGB color processing | Accepted |
 | ADR-010 | Verification Strategy Using Property-Based Testing                   | Accepted |
 | ADR-011 | PNG Export Strategy                                                  | Accepted |
-| ADR-012 | Background Validation Before Inference                                 | Accepted |
+| ADR-012 | Background Validation Before Inference                               | Accepted |
+| ADR-013 | Core Freeze                                                          | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -320,3 +321,66 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
   mathematical correctness of the pipeline, gives users actionable feedback, and
   keeps the architecture modular. A future inference module can reuse the same
   measurement logic and decide whether replacement is appropriate.
+
+## ADR-013: Core Freeze
+
+- **Status:** Accepted
+- **Context:** The AlphaForge reconstruction engine is built on the Porter-Duff
+  two-observation compositing model. The core pipeline — input validation, color
+  space conversion, alpha reconstruction, foreground reconstruction, optional
+  cleanup, and PNG export — has been implemented, tested, and reviewed. The
+  mathematical foundations are closed-form, deterministic, and independent of
+  machine-learning inference.
+
+  Before declaring the Core API stable, the project needs a clear boundary
+  between the frozen mathematical core and future optional improvements. Without
+  that boundary, visual refinements or convenience features could accidentally
+  alter the deterministic reconstruction model, breaking reproducibility and
+  long-term API stability.
+
+- **Decision:**
+
+  - The mathematical reconstruction engine is frozen as the stable foundation of
+    AlphaForge.
+  - The core engine includes the Porter-Duff alpha reconstruction, symmetric
+    foreground reconstruction, the linear RGB color conversion boundary, and the
+    deterministic input validation that guards the model assumptions.
+  - Future visual quality improvements, background inference, and edge-aware
+    refinements must be implemented outside the reconstruction engine.
+  - A future optional Refinement subsystem may be introduced as a composable
+    layer that operates on the output of the core engine, not inside it.
+  - The core engine will only change to fix demonstrable mathematical defects;
+    changes for visual preference or convenience are not permitted.
+
+- **Rejected Alternatives:**
+
+  - **Keeping the core open for continuous iteration:** Rejected because it would
+    prevent downstream users from relying on deterministic output and would make
+    regression testing impossible.
+  - **Embedding visual refinements inside the reconstruction engine:** Rejected
+    because it would couple subjective improvements to the mathematical model and
+    risk altering reproducible output.
+  - **Freezing only the public function signatures while allowing internal
+    algorithm changes:** Rejected because AlphaForge's value is the deterministic
+    mathematical behavior, not just the shape of the API.
+
+- **Consequences:**
+
+  **Positive:**
+
+  - The reconstruction engine becomes a trustworthy, long-term foundation.
+  - Users can rely on deterministic output for a fixed Core API version.
+  - Visual improvements can evolve without destabilizing production pipelines.
+  - The separation of concerns improves maintainability and testability.
+
+  **Negative:**
+
+  - Future changes to the core require stronger justification.
+  - New capabilities that need core modifications must go through a deliberate
+    amendment process rather than routine feature work.
+
+- **Rationale:** Freezing the core protects AlphaForge's most important property:
+  deterministic, mathematically correct reconstruction. Optional improvements can
+  be added around the core, but the core itself must remain stable so that
+  AlphaForge can become a reliable reference implementation for deterministic
+  post-processing of AI-generated assets.

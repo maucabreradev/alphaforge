@@ -30,27 +30,27 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 
 ### Validation
 
-| Name                       | Status | Source file                             | Re-export location                         | Description                                                              |
-| -------------------------- | ------ | --------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
-| `validateImages`           | Public | `src/validation/validate-images.ts`     | `src/validation/index.ts` → `src/index.ts` | Validate a pair of images for metadata and dimension compatibility.      |
-| `assertImagesValid`        | Public | `src/validation/validate-images.ts`     | `src/validation/index.ts` → `src/index.ts` | Assert that a pair of images is valid, throwing typed errors on failure. |
-| `validateImageMetadata`    | Public | `src/validation/metadata-validator.ts`  | `src/validation/index.ts` → `src/index.ts` | Validate the metadata of a single image.                                 |
-| `validateImageDimensions`  | Public | `src/validation/dimension-validator.ts` | `src/validation/index.ts` → `src/index.ts` | Validate that two images have matching dimensions.                       |
-| `ValidationError`          | Public | `src/validation/validation-errors.ts`   | `src/validation/index.ts` → `src/index.ts` | Base error for all validation failures.                                  |
-| `MetadataValidationError`  | Public | `src/validation/validation-errors.ts`   | `src/validation/index.ts` → `src/index.ts` | Error thrown when image metadata is invalid.                             |
-| `DimensionValidationError` | Public | `src/validation/validation-errors.ts`   | `src/validation/index.ts` → `src/index.ts` | Error thrown when image dimensions are incompatible.                     |
-| `ValidationIssue`          | Public | `src/validation/validation-types.ts`    | `src/validation/index.ts` → `src/index.ts` | A single validation issue discovered by a validator.                     |
-| `ValidationResult`         | Public | `src/validation/validation-types.ts`    | `src/validation/index.ts` → `src/index.ts` | Structured result of validating an image pair.                           |
-| `measureBackgroundColor`   | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Measure the mean linear RGB color of an image border.                    |
-| `validateBackgroundColors` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Compare declared background colors against measured border colors.       |
-| `assertBackgroundColorsValid` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Assert that declared background colors match measured border colors.  |
-| `BackgroundMismatchError`  | Public | `src/validation/background-errors.ts`     | `src/validation/index.ts` → `src/index.ts` | Error thrown when a background mismatch is detected.                     |
-| `DEFAULT_BACKGROUND_BORDER_WIDTH` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Default border width for background sampling.                            |
-| `DEFAULT_BACKGROUND_MISMATCH_THRESHOLD` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Default linear RGB mismatch threshold.                                     |
-| `MeasuredBackgroundColor`  | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Metadata from a measured border color.                                   |
-| `BackgroundValidationOptions` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Options for background validation.                                       |
-| `BackgroundValidationResult` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Result of comparing declared and measured background colors.             |
-| `BackgroundMismatchContext` | Public | `src/validation/background-errors.ts`    | `src/validation/index.ts` → `src/index.ts` | Context attached to a BackgroundMismatchError.                           |
+| Name                                    | Status | Source file                               | Re-export location                         | Description                                                              |
+| --------------------------------------- | ------ | ----------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| `validateImages`                        | Public | `src/validation/validate-images.ts`       | `src/validation/index.ts` → `src/index.ts` | Validate a pair of images for metadata and dimension compatibility.      |
+| `assertImagesValid`                     | Public | `src/validation/validate-images.ts`       | `src/validation/index.ts` → `src/index.ts` | Assert that a pair of images is valid, throwing typed errors on failure. |
+| `validateImageMetadata`                 | Public | `src/validation/metadata-validator.ts`    | `src/validation/index.ts` → `src/index.ts` | Validate the metadata of a single image.                                 |
+| `validateImageDimensions`               | Public | `src/validation/dimension-validator.ts`   | `src/validation/index.ts` → `src/index.ts` | Validate that two images have matching dimensions.                       |
+| `ValidationError`                       | Public | `src/validation/validation-errors.ts`     | `src/validation/index.ts` → `src/index.ts` | Base error for all validation failures.                                  |
+| `MetadataValidationError`               | Public | `src/validation/validation-errors.ts`     | `src/validation/index.ts` → `src/index.ts` | Error thrown when image metadata is invalid.                             |
+| `DimensionValidationError`              | Public | `src/validation/validation-errors.ts`     | `src/validation/index.ts` → `src/index.ts` | Error thrown when image dimensions are incompatible.                     |
+| `ValidationIssue`                       | Public | `src/validation/validation-types.ts`      | `src/validation/index.ts` → `src/index.ts` | A single validation issue discovered by a validator.                     |
+| `ValidationResult`                      | Public | `src/validation/validation-types.ts`      | `src/validation/index.ts` → `src/index.ts` | Structured result of validating an image pair.                           |
+| `measureBackgroundColor`                | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Measure the mean linear RGB color of an image border.                    |
+| `validateBackgroundColors`              | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Compare declared background colors against measured border colors.       |
+| `assertBackgroundColorsValid`           | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Assert that declared background colors match measured border colors.     |
+| `BackgroundMismatchError`               | Public | `src/validation/background-errors.ts`     | `src/validation/index.ts` → `src/index.ts` | Error thrown when a background mismatch is detected.                     |
+| `DEFAULT_BACKGROUND_BORDER_WIDTH`       | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Default border width for background sampling.                            |
+| `DEFAULT_BACKGROUND_MISMATCH_THRESHOLD` | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Default linear RGB mismatch threshold.                                   |
+| `MeasuredBackgroundColor`               | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Metadata from a measured border color.                                   |
+| `BackgroundValidationOptions`           | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Options for background validation.                                       |
+| `BackgroundValidationResult`            | Public | `src/validation/background-validation.ts` | `src/validation/index.ts` → `src/index.ts` | Result of comparing declared and measured background colors.             |
+| `BackgroundMismatchContext`             | Public | `src/validation/background-errors.ts`     | `src/validation/index.ts` → `src/index.ts` | Context attached to a BackgroundMismatchError.                           |
 
 ### Color
 
@@ -108,3 +108,34 @@ Only APIs documented in this file are **Public**. Public APIs are covered by the
 | `ReconstructPipelineResult`  | Public | `src/pipeline/pipeline-types.ts`       | `src/pipeline/index.ts` → `src/index.ts` | Result of `reconstructPipeline`.                     |
 
 Anything not listed above is Internal. Internal helpers such as `PixelFormat`, `Severity`, `srgbToLinearChannel`, `linearToSrgbChannel`, and `aggregateAlphaEstimates` are intentionally omitted because they are not re-exported from the package root.
+
+## Error Contract
+
+All public error classes extend `Error` and set `name` to the class name. Errors are explicit and must never be silently ignored by the library.
+
+Every public error may carry a `cause?: unknown` property that preserves the original underlying error or value. Callers can inspect `cause` to produce actionable diagnostics.
+
+Some errors carry additional structured context:
+
+| Error                           | `cause` | Extra properties                      |
+| ------------------------------- | ------- | ------------------------------------- |
+| `ImageLoadError`                | yes     | `context?: { path: string }`          |
+| `ValidationError`               | yes     | `issues: readonly ValidationIssue[]`  |
+| `MetadataValidationError`       | yes     | inherits `ValidationError`            |
+| `DimensionValidationError`      | yes     | inherits `ValidationError`            |
+| `BackgroundMismatchError`       | yes     | `context?: BackgroundMismatchContext` |
+| `AlphaReconstructionError`      | yes     | none                                  |
+| `ForegroundReconstructionError` | yes     | none                                  |
+| `CleanupError`                  | yes     | none                                  |
+| `ExportError`                   | yes     | `context?: { path: string }`          |
+| `PipelineError`                 | yes     | none                                  |
+
+`PipelineError.cause` always contains the error raised by the failing stage, which may be any of the errors above.
+
+The exact error message strings are not part of the public stability contract. Only the error type, the presence of `cause`, and the documented context properties are guaranteed.
+
+## Stability Contract
+
+Only exports listed in this document are Public. Public function signatures, return types, and the error contract are covered by the stability contract.
+
+Internal helpers, module file paths, and error message strings may change without notice. Consumers should rely exclusively on the Public API.

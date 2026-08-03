@@ -8,24 +8,22 @@ AlphaForge transforms AI-generated images into production-ready digital assets u
 
 ## Current Status
 
-AlphaForge is in early development. The current focus is building a stable foundation: TypeScript toolchain, testing, linting, and project structure.
+AlphaForge is entering the **Core Freeze** phase. The deterministic reconstruction pipeline is implemented and tested, and the current focus is aligning governance, architecture, and specifications with the implementation before declaring the Core API stable.
 
 ## Project Documentation
 
-For a full overview of the project, architecture, public API, and accepted decisions, see:
+For a full overview of the project, architecture, public API, accepted decisions, and formal specifications, see `PROJECT.md`. It is the source of truth for the documentation map.
 
-- `PROJECT.md` — vision, mission, scope, and goals.
-- `ARCHITECTURE.md` — architecture and module responsibilities.
+Key documents:
+
+- `PROJECT.md` — vision, mission, scope, goals, and documentation map.
+- `CONSTITUTION.md` — long-term project principles.
+- `ARCHITECTURE.md` — system architecture and module responsibilities.
 - `API.md` — canonical registry of the public API.
 - `ADR.md` — architecture decision records.
-
-For the formal technical specifications of the reconstruction pipeline, see the documents in `docs/specifications/`:
-
-- `alpha-reconstruction.md` — normative alpha reconstruction specification.
-- `foreground-reconstruction.md` — normative foreground color recovery specification.
-- `cleanup.md` — normative cleanup and post-processing specification.
-- `validation.md` — normative input validation specification.
-- `png-export.md` — normative PNG export specification.
+- `TASKS.md` — roadmap and milestones.
+- `CHANGELOG.md` — project history.
+- `docs/specifications/` — normative technical specifications for the reconstruction pipeline.
 
 ## Development
 

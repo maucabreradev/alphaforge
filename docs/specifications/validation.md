@@ -2,12 +2,10 @@
 
 ## AlphaForge Reconstruction Pipeline — Input Verification
 
-**Version:** 0.1.0-draft
+**Version:** 1.0.0
 
-**Status:** Draft technical specification. This document defines normative
-requirements for future implementations of AlphaForge validation.
-
-**Branch:** `feature/algorithm-specification`
+**Status:** Stable. This document defines normative requirements for the
+AlphaForge validation stage.
 
 ---
 
@@ -99,6 +97,30 @@ A conforming implementation MUST verify that:
 
 If dimensions do not match, the implementation MUST report a validation error.
 
+### 5.3 Background color mismatch validation
+
+The implementation MAY compare the caller-provided background colors against the
+colors measured from the image borders.
+
+If supported, the implementation MUST:
+
+- Sample the image border using a deterministic, documented strategy.
+- Measure the mean color in linear RGB space.
+- Compare the measured color against the declared color in linear RGB space.
+- Use a configurable threshold to decide whether the mismatch is significant.
+- Report the mismatch explicitly, including the declared color, the measured
+  color, and the distance between them.
+
+If supported, the implementation MUST NOT:
+
+- Infer or replace the caller-provided background colors.
+- Modify the input images.
+- Use machine-learning inference.
+- Silently ignore a mismatch when the validation is configured to reject mismatches.
+
+The default threshold is an engineering default that may be refined by future
+benchmarking.
+
 ---
 
 ## 6. Future Validation
@@ -108,6 +130,9 @@ If dimensions do not match, the implementation MUST report a validation error.
 The following validation checks are OPTIONAL in this version of the
 specification. A conforming implementation MAY support them. If supported, they
 MUST be deterministic and documented.
+
+Background color mismatch validation is documented in Section 5.3 as a current
+capability.
 
 ### 6.1 Alignment verification
 
@@ -152,31 +177,6 @@ computed value against a threshold. The threshold is implementation-defined.
 
 If the value falls below the threshold, the implementation MUST report a
 validation error.
-
-### 6.7 Background color mismatch validation
-
-The implementation MAY compare the caller-provided background colors against the
-colors measured from the image borders.
-
-If supported, the implementation MUST:
-
-- Sample the image border using a deterministic, documented strategy.
-- Measure the mean color in linear RGB space.
-- Compare the measured color against the declared color in linear RGB space.
-- Use a configurable threshold to decide whether the mismatch is significant.
-- Report the mismatch explicitly, including the declared color, the measured
-color, and the distance between them.
-
-If supported, the implementation MUST NOT:
-
-- Infer or replace the caller-provided background colors.
-- Modify the input images.
-- Use machine-learning inference.
-- Silently ignore a mismatch when the validation is configured to reject mismatches.
-
-The threshold is implementation-defined. The default value SHOULD be documented
-and SHOULD be treated as an engineering default that may be refined by future
-benchmarking.
 
 ---
 
@@ -309,12 +309,3 @@ alignment or quality, but together they provide a useful automated check.
   quality assessment: from error visibility to structural similarity. _IEEE
   Transactions on Image Processing_, 13(4), 600–612.
 - Pratt, W. K. (2001). _Digital Image Processing_. Wiley.
-
----
-
-## 14. Change Log
-
-**(Informative)**
-
-- **0.1.0-draft** — Initial specification for Milestone 4.
-- **0.1.1-draft** — Added optional background color mismatch validation (Section 6.7).

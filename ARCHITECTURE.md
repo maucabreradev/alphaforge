@@ -70,8 +70,10 @@ Each module should solve one problem exceptionally well.
                   PNG Export
                        │
                        ▼
-              Debug & Diagnostics
+                    Output
 ```
+
+`Debug & Diagnostics` is a side branch that may consume data from any stage but never modifies production output.
 
 Each stage must be deterministic.
 
@@ -206,15 +208,14 @@ It does not own algorithms.
 
 Ensures inputs are safe to process.
 
-Possible validations:
+Responsibilities:
 
-- image dimensions
-- identical resolution
-- identical alignment
-- SSIM
-- PSNR
-- perceptual hash
-- metadata checks
+- metadata validation
+- dimension validation
+- optional background color mismatch validation
+- future alignment and quality checks
+
+Background validation converts sRGB border samples to linear RGB for comparison, so this module depends on Color Science.
 
 Validation never modifies images.
 
@@ -335,17 +336,16 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
    ▼                   ▼                   ▼
 ┌──────────┐    ┌────────────┐    ┌──────────┐
 │Validation│    │Reconstruction│   │  Export  │
-└─────┬────┘    └─────┬──────┘    └─────┬────┘
-      │                 │                 │
-      │           ┌─────┴─────┐           │
-      │           │   Color   │           │
-      │           │  Science  │           │
-      │           └─────┬─────┘           │
-      │                 │                 │
-      │           ┌─────┴─────┐           │
-      │           │  Cleanup  │           │
-      │           └─────┬─────┘           │
-      │                 │                 │
+└─────┬─────┘   └─────┬──────┘    └─────┬────┘
+      │     │           │                 │
+      │     │     ┌─────┴─────┐           │
+      │     └────►│   Color   │◄──────────┘
+      │           │  Science  │
+      │           └─────┬─────┘
+      │           ┌─────┴─────┐
+      │           │  Cleanup  │
+      │           └─────┬─────┘
+      │                 │
       └─────────────────┴─────────────────┘
                           │
                    ┌──────┴──────┐
@@ -360,7 +360,7 @@ Dependencies always point downward. Higher layers may depend on lower layers; lo
 | 4     | CLI                         | Public API                                                       |
 | 4     | Public API (`src/index.ts`) | Pipeline, Validation, Reconstruction, Cleanup, Export, Color, IO |
 | 3     | Pipeline                    | IO, Validation, Color, Reconstruction, Cleanup                   |
-| 2     | Validation                  | IO                                                               |
+| 2     | Validation                  | IO, Color                                                        |
 | 2     | Reconstruction              | Color                                                            |
 | 2     | Export                      | Color, Reconstruction                                            |
 | 1     | Cleanup                     | Reconstruction                                                   |
@@ -572,6 +572,8 @@ Metrics
 
 Plugins
 ```
+
+A future optional **Refinement** layer may sit above the core engine. It would consume deterministic core output and apply optional visual improvements such as background inference or edge-aware filters. It must not modify the reconstruction engine or alter its deterministic output.
 
 The architecture should remain open for extension but closed for modification.
 

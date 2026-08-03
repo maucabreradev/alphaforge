@@ -2,12 +2,10 @@
 
 ## AlphaForge Reconstruction Pipeline — Part 4
 
-**Version:** 0.1.0-draft
+**Version:** 1.0.0
 
-**Status:** Draft technical specification. This document defines normative
-requirements for future implementations of AlphaForge PNG export.
-
-**Branch:** `feature/png-export`
+**Status:** Stable. This document defines normative requirements for the
+AlphaForge PNG export stage.
 
 ---
 
@@ -262,11 +260,3 @@ behavior rather than a specific binary signature.
 - IEC 61966-2-1:1999 — sRGB standard.
 - Porter, T., & Duff, T. (1984). Compositing digital images. _ACM SIGGRAPH
   Computer Graphics_, 18(3), 253–259.
-
----
-
-## 12. Change Log
-
-**(Informative)**
-
-- **0.1.0-draft** — Initial specification for Milestone 8.

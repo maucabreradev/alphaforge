@@ -105,13 +105,14 @@
 
 ---
 
-## Milestone 8.6 — Core Stabilization
+## Milestone 8.6 — Core Stabilization / Core Freeze
 
-- [ ] Complete architecture audit
-- [ ] Mathematical consistency review
-- [ ] API review
-- [ ] Error hierarchy review
-- [ ] Public API freeze
+- [x] Complete architecture audit
+- [x] Mathematical consistency review
+- [x] API review
+- [x] Error hierarchy review
+- [x] Core Freeze documentation and governance alignment
+- [ ] Official public API freeze
 - [ ] Optional deterministic background analysis
 - [ ] Optional background inference pipeline integration
 - [ ] Background detection tests and documentation

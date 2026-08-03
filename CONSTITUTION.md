@@ -307,6 +307,20 @@ Property-based testing is a tool to verify those guarantees.
 
 ---
 
+# Article XXI — Immutable Mathematical Core
+
+The mathematical reconstruction engine is the immutable foundation of AlphaForge.
+
+It encodes the physical model of image formation and the deterministic algorithms that invert that model.
+
+Once accepted, the reconstruction engine must remain stable and unchanged except to fix demonstrable mathematical defects.
+
+Visual quality improvements, convenience features, and optional refinements must remain external to the reconstruction engine.
+
+They must be opt-in, composable, and must never alter the deterministic output of the core model.
+
+---
+
 # Final Principle
 
 When uncertainty exists, choose the solution that best satisfies the following priorities:

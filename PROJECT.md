@@ -49,11 +49,43 @@ This repository keeps its documentation close to the code so that both humans an
 - **TASKS.md** tracks the roadmap, milestones, and current priorities.
 - **CLAUDE.md** contains the development workflow for AI coding assistants.
 - **README.md** is the end-user quick-start and contribution entry point.
+- **CHANGELOG.md** tracks project history and releases.
 - **docs/specifications/** contains the formal technical specifications for the reconstruction pipeline:
   - `alpha-reconstruction.md` — normative alpha reconstruction specification.
   - `foreground-reconstruction.md` — normative foreground color recovery specification.
   - `cleanup.md` — normative cleanup and post-processing specification.
   - `validation.md` — normative input validation specification.
+  - `png-export.md` — normative PNG export specification.
+
+---
+
+# Current Status
+
+AlphaForge is entering the **Core Freeze** phase.
+
+The deterministic reconstruction pipeline is implemented and tested: image loading, input validation, optional background validation, linear RGB color conversion, Porter-Duff alpha reconstruction, symmetric foreground reconstruction, optional cleanup, and PNG export. The public API surface is complete for the core.
+
+The current focus is aligning all governance, architecture, and specification documentation with the implementation before the Core API is declared stable.
+
+---
+
+# Milestones
+
+The following milestones are complete:
+
+- Foundation: project bootstrap, TypeScript, pnpm, ESLint, Vitest, GitHub Actions.
+- Image I/O: image loading, metadata validation, dimension validation.
+- Color Science: sRGB ↔ linear RGB conversion.
+- Technical Specifications: reconstruction, cleanup, validation, and export specifications.
+- Alpha Reconstruction: deterministic Porter-Duff alpha recovery.
+- Foreground Reconstruction: symmetric foreground color recovery.
+- Cleanup Pipeline: alpha thresholding, noise removal, morphological cleanup.
+- PNG Export: RGBA8 PNG export using the existing color conversion boundary.
+- Pipeline Orchestration: end-to-end reconstruction pipeline.
+- Core Mathematical Hardening: observation-order invariance for foreground reconstruction.
+- Background Validation Hardening: optional declared-vs-measured background color validation.
+
+The active milestone is **Core Stabilization / Core Freeze**, which finalizes the Core API and freezes the mathematical reconstruction engine.
 
 ---
 
@@ -98,53 +130,9 @@ AlphaForge guarantees.
 
 # Core Principles
 
-## Deterministic by Design
+The permanent principles that govern AlphaForge are defined in `CONSTITUTION.md`.
 
-Every operation must produce identical outputs given identical inputs.
-
-No randomness.
-
-No hidden heuristics.
-
-No probabilistic behavior.
-
----
-
-## Mathematics Before Heuristics
-
-Whenever an analytical solution exists, it should always be preferred over empirical approximations.
-
-AlphaForge should never "guess" when it can calculate.
-
----
-
-## Production First
-
-Every output should be suitable for immediate integration into professional workflows.
-
-Assets should not require manual cleanup whenever deterministic processing can solve the problem.
-
----
-
-## Modular Architecture
-
-Every subsystem must solve one problem exceptionally well.
-
-Modules should remain independent, composable and individually testable.
-
----
-
-## Developer Experience
-
-The library should be pleasant to use.
-
-Every public API should be:
-
-- predictable
-- documented
-- typed
-- composable
-- stable
+The project is committed to determinism, mathematical correctness over heuristics, production quality, modular architecture, and stable public APIs.
 
 ---
 
@@ -187,14 +175,13 @@ Alpha reconstruction is only the first capability.
 
 Future versions may include additional deterministic processing modules, including:
 
-- Image validation
 - Geometry verification
-- Background consistency checks
 - Difference visualization
 - Batch processing
 - Automatic quality reports
 - Image alignment verification
 - Advanced cleanup filters
+- Optional refinement subsystem
 - Asset optimization
 - WebAssembly support
 - GPU acceleration
@@ -263,7 +250,7 @@ AlphaForge is designed for:
 
 # Design Principles
 
-Every feature should follow these priorities:
+Every feature should follow these priorities. They are a concrete expression of the higher-level principles in `CONSTITUTION.md`.
 
 1. Correctness before performance.
 2. Simplicity before complexity.

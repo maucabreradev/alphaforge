@@ -2,12 +2,10 @@
 
 ## AlphaForge Reconstruction Pipeline — Part 3
 
-**Version:** 0.1.0-draft
+**Version:** 1.0.0
 
-**Status:** Draft technical specification. This document defines normative
-requirements for future implementations of AlphaForge cleanup.
-
-**Branch:** `feature/algorithm-specification`
+**Status:** Stable. This document defines normative requirements for the
+AlphaForge cleanup stage.
 
 ---
 
@@ -290,11 +288,11 @@ mathematically correct alpha channel and foreground color. Cleanup exists only t
 remove artifacts introduced by quantization, sensor noise, or imperfect
 background uniformity.
 
-### 14.2 Thresholding defaults
+### 14.2 Thresholding configuration
 
-Default threshold values for `α_low` and `α_high` will be established after
-benchmarking. Common starting points are `α_low = 0.01` and `α_high = 0.99`, but
-these are not normative.
+Thresholding is controlled by explicit `α_low` and `α_high` values supplied by
+the caller. The implementation documents these parameters and does not silently
+apply a default threshold.
 
 ### 14.3 Morphological operations
 
@@ -331,11 +329,3 @@ Future versions of this specification MAY define:
   Springer.
 - Porter, T., & Duff, T. (1984). Compositing digital images. _ACM SIGGRAPH
   Computer Graphics_, 18(3), 253–259.
-
----
-
-## 15. Change Log
-
-**(Informative)**
-
-- **0.1.0-draft** — Initial specification for Milestone 4.

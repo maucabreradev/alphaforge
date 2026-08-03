@@ -2,12 +2,10 @@
 
 ## AlphaForge Reconstruction Pipeline — Part 1
 
-**Version:** 0.1.0-draft
+**Version:** 1.0.0
 
-**Status:** Draft technical specification. This document defines normative
-requirements for future implementations of AlphaForge alpha reconstruction.
-
-**Branch:** `feature/algorithm-specification`
+**Status:** Stable. This document defines normative requirements for the
+AlphaForge alpha reconstruction stage.
 
 ---
 
@@ -384,18 +382,18 @@ values are not linear, so applying the compositing equation directly to them
 would introduce systematic error. Converting to linear RGB preserves the physical
 validity of the derivation.
 
-### 13.3 Channel aggregation candidates
+### 13.3 Channel aggregation
 
-Candidate strategies for combining `α_r`, `α_g`, and `α_b` include:
+The current implementation combines the valid per-channel estimates using the
+unweighted mean:
 
-- **Mean:** `(α_r + α_g + α_b) / 3`
-- **Median:** `median(α_r, α_g, α_b)`
-- **Weighted average:** weights based on channel magnitude or saturation.
-- **Robust estimator:** a trimmed mean or L1 estimator that ignores outliers.
+```
+α_agg = (α_r + α_g + α_b) / count(usable channels)
+```
 
-The default strategy will be selected in a future milestone after empirical
-benchmarking. The normative requirement is only that the strategy be deterministic
-and documented.
+Other deterministic strategies (median, weighted average, robust estimators) may
+be evaluated in the future as optional refinements. The normative requirement is
+only that the chosen strategy be deterministic and documented.
 
 ### 13.4 Background color neutrality
 
@@ -423,13 +421,3 @@ Future benchmarks SHOULD evaluate:
   Computer Graphics_, 30, 259–268.
 - Wallace, B. A. (1981). Merging and transformation of raster images for cartoon
   animation. _ACM SIGGRAPH Computer Graphics_, 15(3), 253–262.
-
----
-
-## 14. Change Log
-
-**(Informative)**
-
-- **0.1.0-draft** — Initial specification for Milestone 4.
-- **0.1.1-draft** — Added mandatory `EPSILON` minimum denominator and clarified
-  strict clamping to [0.0, 1.0] for the alpha output.
