@@ -2,13 +2,14 @@
 
 ## AlphaForge Quality Benchmark Framework
 
-**Version:** 1.2.0
+**Version:** 1.3.0
 
-**Status:** Phase 3.1 — Synthetic benchmark fixtures. Phase 1 (dataset
-architecture and benchmark schema), Phase 2 (metric implementations), and
-Phase 3.1 (synthetic fixture definitions and generators) are complete.
-Phase 3.2 (runner metric integration, reports, and golden regression) is
-pending.
+**Status:** Phase 3.2 — Benchmark execution pipeline. Phase 1 (dataset
+architecture and benchmark schema), Phase 2 (metric implementations), Phase
+3.1 (synthetic fixture definitions and generators), and Phase 3.2 (runner
+execution and deterministic reports) are complete. Phase 3.3 — Benchmark
+Stability Layer (golden scores, regression thresholds, a CI benchmark command,
+and future performance baselines) is pending.
 
 ---
 
@@ -70,6 +71,13 @@ benchmarks/
   metrics/           # Metric contract and metric implementations
     helpers/         # Pure deterministic metric helper modules
   runners/           # Benchmark runner
+    manifest.mjs     # Manifest loading, validation, and path resolution
+    alphaforge-adapter.mjs  # Sole import point of the public API (dist/index.js)
+    ground-truth.mjs # Expected alpha/foreground decoding via the public API
+    metrics-registry.mjs    # Ordered list of executed metrics
+    execute-case.mjs        # Per-case pipeline and metric execution
+    report.mjs              # Deterministic report building and serialization
+    run.mjs                 # Orchestration entry point and CLI
   fixtures/          # Synthetic fixture definitions and generators
     synthetic/       # Committed fixture definitions (JSON, source of truth)
     generators/      # Deterministic fixture generation pipeline
@@ -141,7 +149,9 @@ SHOULD be `true`.
 ### 5.3 Pipeline configuration
 
 The `pipeline` field is optional. It MAY contain a `cleanup` object and a `trim`
-object. The exact shape is left to the runner and the public API contract.
+object, which are passed through to the public `reconstructPipeline` options.
+Unknown `pipeline` keys are defects: the runner rejects them with an
+`invalid-pipeline-config` error rather than ignoring them.
 
 ---
 
@@ -301,23 +311,157 @@ from the definitions and generator code.
 
 **(Normative)**
 
-The benchmark runner lives in `benchmarks/runners/run.mjs`. It MUST:
+The benchmark runner lives in `benchmarks/runners/`. It MUST:
 
 - Load a manifest from a given path.
 - Validate the manifest structure.
 - Resolve relative paths against the manifest directory.
-- Prepare a deterministic report skeleton.
+- Skip cases whose `enabled` flag is `false`.
+- Execute every enabled case through the public AlphaForge API
+  (`reconstructPipeline`) using the declared backgrounds.
+- Decode ground truth through the public API (`loadImage` and `srgbToLinear`).
+- Execute the registered metrics in fixed order for cases with ground truth.
+- Build a deterministic report and return it from `runBenchmarkSuite()`.
 - Be importable by the future CLI without requiring CLI-specific dependencies.
+- Report per-case failures as structured errors without aborting the suite,
+  and exit with a non-zero code when any case fails.
 
 The runner MUST NOT:
 
-- Import from `src/` or `validation/workflows/`.
-- Modify the public API.
-- Execute metrics (runner metric integration is scheduled for Phase 3.2).
+- Import from `src/`, `validation/`, `scripts/`, or the fixture generators.
+- Import the AlphaForge public API anywhere except
+  `benchmarks/runners/alphaforge-adapter.mjs`.
+- Modify the public API or recreate AlphaForge reconstruction algorithms.
+- Execute the background estimation error metric (see §6.3 and §9.4).
+- Emit absolute paths or timestamps in a report.
+
+### 8.1 Public API adapter
+
+`benchmarks/runners/alphaforge-adapter.mjs` is the only runner module that
+imports `dist/index.js`. It exposes the exact public functions the framework
+relies on: `VERSION`, `loadImage`, `srgbToLinear`, and
+`reconstructPipeline`. All other runner modules depend on this adapter.
+
+### 8.2 Status model
+
+Every case in a report carries exactly one status:
+
+| Status        | Meaning                                                              |
+| ------------- | -------------------------------------------------------------------- |
+| `disabled`    | `enabled` is `false` in the manifest; not executed.                  |
+| `passed`      | Pipeline executed and every registered metric computed successfully. |
+| `qualitative` | Pipeline executed; no ground truth exists, so no metrics run.        |
+| `failed`      | An explicit error occurred; `errors` explains why.                   |
+
+A case whose `expected` data is absent or `null` is `qualitative`. Failed
+cases carry structured errors with a stable `code`, a path-independent
+`message`, and a manifest-relative `path` when relevant.
+
+### 8.3 Running a suite
+
+```bash
+node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json
+node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json --out /tmp/report.json
+```
+
+Without `--out`, the report is written to
+`benchmarks/reports/<suite-id>.json`.
 
 ---
 
-## 9. Relationship to the CLI
+## 9. Report format
+
+**(Normative)**
+
+`runBenchmarkSuite()` returns a report object. The report is serialized
+deterministically (stable key order, two-space indentation, trailing newline)
+and is byte-identical across repeated runs of the same suite on the same
+environment. Reports MUST NOT contain timestamps, wall-clock data, or absolute
+paths.
+
+The report is split into two blocks:
+
+- `results` — the deterministic benchmark outcome. This is the section the
+  future Benchmark Stability Layer (Phase 3.3) compares against golden
+  baselines. It contains no environment-dependent data.
+- `execution` — execution metadata for inspection. Informational only; it is
+  never considered when comparing golden baselines.
+
+```json
+{
+  "benchmarkVersion": "1.0.0",
+  "results": {
+    "suite": { "id": "suite", "name": "Suite", "version": "1.0.0" },
+    "cases": [
+      {
+        "id": "simple-disc",
+        "category": "alpha",
+        "difficulty": "easy",
+        "status": "passed",
+        "metrics": [
+          {
+            "name": "alpha-accuracy",
+            "score": 0.9998,
+            "applicable": true,
+            "raw": { "pixelCount": 65536 }
+          }
+        ]
+      }
+    ]
+  },
+  "execution": {
+    "alphaforgeVersion": "0.9.0",
+    "nodeVersion": "v22.x",
+    "platform": "linux",
+    "arch": "x64"
+  }
+}
+```
+
+### 9.1 Report fields
+
+| Field              | Type   | Description                                                       |
+| ------------------ | ------ | ----------------------------------------------------------------- |
+| `benchmarkVersion` | string | Report schema version. Changes when the report structure changes. |
+| `results.suite`    | object | Suite metadata (`id`, `name`, `version`, optional `description`). |
+| `results.cases`    | array  | Case results in manifest order.                                   |
+| `execution`        | object | `alphaforgeVersion`, `nodeVersion`, `platform`, `arch`.           |
+
+### 9.2 Case result fields
+
+| Field        | Type   | Description                                    |
+| ------------ | ------ | ---------------------------------------------- |
+| `id`         | string | Case identifier.                               |
+| `category`   | string | Case category from the manifest.               |
+| `difficulty` | string | Case difficulty from the manifest.             |
+| `status`     | string | One of the statuses in §8.2.                   |
+| `metrics`    | array  | Metric results in registration order (see §6). |
+| `errors`     | array  | Present only when `status` is `failed`.        |
+
+### 9.3 Error entries
+
+Each error entry has:
+
+| Field     | Type   | Description                                                       |
+| --------- | ------ | ----------------------------------------------------------------- |
+| `code`    | string | Stable identifier: `observation-not-found`, `expected-not-found`, |
+|           |        | `invalid-pipeline-config`, `pipeline-error`, or `metric-error`.   |
+| `message` | string | Human-readable explanation, never containing absolute paths.      |
+| `path`    | string | Manifest-relative file path when the error refers to a file.      |
+
+### 9.4 Metric execution
+
+For a case with ground truth, the runner executes the metrics in the order
+defined by `benchmarks/runners/metrics-registry.mjs`: `alpha-accuracy`,
+`edge-preservation`, `halo-reduction`. The `background-estimation-error`
+metric is intentionally not registered: it requires estimated background
+colors in the metric context, which the runner does not yet provide. It will
+be activated with refinement integration in a later phase, not prematurely.
+Edge and halo regions are always defined by the ground-truth expected alpha.
+
+---
+
+## 10. Relationship to the CLI
 
 **(Informative)**
 
@@ -327,7 +471,7 @@ metrics.
 
 ---
 
-## 10. Relationship to validation
+## 11. Relationship to validation
 
 **(Informative)**
 
@@ -337,7 +481,7 @@ reports, while manual validation workflows focus on human inspection.
 
 ---
 
-## 11. See also
+## 12. See also
 
 - `benchmarks/README.md`
 - `benchmarks/datasets/synthetic.json`
@@ -352,5 +496,7 @@ reports, while manual validation workflows focus on human inspection.
 - `benchmarks/metrics/background-estimation-error.mjs`
 - `benchmarks/metrics/helpers/`
 - `benchmarks/runners/run.mjs`
+- `benchmarks/runners/alphaforge-adapter.mjs`
+- `benchmarks/runners/report.mjs`
 - `docs/validation-strategy.md`
-- `ADR-018` and `ADR-019` in `ADR.md`
+- `ADR-018`, `ADR-019`, and `ADR-020` in `ADR.md`

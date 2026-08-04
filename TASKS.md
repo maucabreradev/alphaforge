@@ -229,9 +229,9 @@
 - [x] Metric helper modules (validation, statistics, edge detection, color distance, normalization)
 - [x] Normalization policy documented in `docs/benchmarks.md`
 
-### Phase 3 — Fixtures, reports, and regression
+### Phase 3 — Benchmark Quality Infrastructure
 
-#### Phase 3.1 — Synthetic benchmark fixtures
+#### Phase 3.1 — Synthetic Benchmark Fixtures
 
 - [x] Synthetic fixture definitions (15 committed definitions across 5 categories, ADR-019)
 - [x] Deterministic fixture generators (shapes, Porter-Duff compositing, contamination, PNG encoding)
@@ -239,12 +239,40 @@
 - [x] Deterministic fixture generation tests (schema, shapes, compositing, byte-identical regeneration, generator isolation)
 - [x] Documentation updates (`docs/benchmarks.md` v1.2.0, `benchmarks/README.md`, `scripts/README.md`, `ARCHITECTURE.md`)
 
-#### Phase 3.2 — Reports and regression
+#### Phase 3.2 — Benchmark Execution Pipeline
 
-- [ ] Runner metric integration
-- [ ] Report generation
-- [ ] Golden score regression suites
-- [ ] Reusable benchmark definitions for the CLI
+- [x] Public API adapter confined to `benchmarks/runners/alphaforge-adapter.mjs`
+- [x] Runner metric integration (alpha-accuracy, edge-preservation, halo-reduction)
+- [x] Case execution through `reconstructPipeline` with status model (disabled/passed/qualitative/failed)
+- [x] Deterministic report generation split into `results` and `execution` blocks
+- [x] CLI entry point (`--suite`, `--out`) with non-zero exit on failed cases
+- [x] No absolute paths or timestamps in reports
+- [x] Runner execution, error, report, and isolation tests
+- [x] Background estimation error metric remains postponed
+- [x] Documentation updates (`docs/benchmarks.md` v1.3.0, `benchmarks/README.md`, `ARCHITECTURE.md`, ADR-020)
+
+#### Phase 3.3 — Benchmark Stability Layer
+
+##### Golden Regression
+
+- [ ] Define golden score format
+- [ ] Create ADR-021 — Golden Regression and Benchmark Stability Architecture
+- [ ] Create synthetic-v1 golden baseline
+- [ ] Implement metric comparison engine
+- [ ] Define degradation thresholds
+- [ ] Add regression tests
+
+##### CI Integration
+
+- [ ] Add benchmark CI command
+- [ ] Fail CI on unacceptable regression
+- [ ] Preserve benchmark reports as CI artifacts
+
+##### Performance Baseline
+
+- [ ] Measure benchmark execution time
+- [ ] Define acceptable performance limits
+- [ ] Detect performance regressions
 
 ---
 

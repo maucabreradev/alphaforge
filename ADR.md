@@ -29,6 +29,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-017 | Deterministic Transparent Border Cropping                            | Accepted |
 | ADR-018 | Benchmark Framework Architecture                                     | Accepted |
 | ADR-019 | Benchmark Fixture Generation Architecture                            | Accepted |
+| ADR-020 | Benchmark Execution and Report Architecture                          | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -866,3 +867,86 @@ alphaThreshold })` that returns the cropped alpha, cropped foreground, and
   ADR-018 independence guarantees, keeps a single source of truth in the
   definitions, and produces reproducible ground truth with no new dependencies
   and no public API changes.
+
+## ADR-020: Benchmark Execution and Report Architecture
+
+- **Status:** Accepted
+- **Context:** Phase 3.2 (Milestone 8.9) completes the benchmark runner
+  execution architecture introduced in Phase 1: it runs each synthetic case
+  through the frozen public API, computes the registered metrics, and produces
+  a report that a future golden regression layer (Phase 3.3, "Benchmark
+  Stability Layer") and the future CLI (Milestone 9) can consume. Several
+  stable decisions had to be recorded: how the runner reaches the public API,
+  how a report is structured so golden comparison ignores environment noise,
+  how failures are reported without aborting a suite, and whether the
+  background estimation error metric should be activated.
+- **Decision:**
+  - All AlphaForge public API access in the runner is confined to one module,
+    `benchmarks/runners/alphaforge-adapter.mjs`, which imports only
+    `dist/index.js` and re-exposes `VERSION`, `loadImage`, `srgbToLinear`,
+    and `reconstructPipeline`. No other runner module imports the public
+    package boundary.
+  - The runner executes cases through the public `reconstructPipeline` with
+    the declared backgrounds. Ground truth is decoded through the public API
+    (`loadImage` and `srgbToLinear`); the runner never imports fixture
+    definitions, generators, `src/`, `validation/`, or `scripts/`.
+  - A report is a deterministic JSON object with two blocks:
+    - `results` — suite metadata, per-case statuses, and metric scores. This
+      is the only section golden regression compares; it contains no
+      environment-dependent data.
+    - `execution` — informational metadata (AlphaForge version, Node version,
+      platform, architecture). Never considered when comparing baselines.
+  - Reports contain no timestamps, wall-clock data, or absolute paths. File
+    references in error entries are rendered relative to the manifest
+    directory. Repeated runs of the same suite on the same environment
+    produce byte-identical reports.
+  - Case statuses are `disabled`, `passed`, `qualitative`, and `failed`.
+    Failures are collected as structured per-case errors with a stable `code`
+    and the runner continues; the CLI exits with a non-zero code when any case
+    fails.
+  - The `background-estimation-error` metric is intentionally not registered.
+    It requires estimated background colors in the metric context, which the
+    runner does not provide. It will be activated together with refinement
+    integration in a later phase, not prematurely.
+  - The runner is importable (`runBenchmarkSuite`) so the future CLI delegates
+    to it instead of re-implementing benchmarks.
+- **Rejected Alternatives:**
+  - **Spreading public API imports across runner modules:** Rejected because it
+    would make the framework's public API surface implicit and hard to audit.
+    A single adapter makes the dependency explicit and testable.
+  - **Including environment data in the golden-compared block:** Rejected
+    because golden regression must compare scores, not execution context.
+    Separating `results` from `execution` keeps baselines environment-free.
+  - **Including timestamps in reports:** Rejected because it would break
+    byte-identical reproducibility, which is the basis of the deterministic
+    regression guarantees.
+  - **Failing the whole suite on the first case error:** Rejected because one
+    broken fixture would hide the results of every other case. Per-case error
+    collection keeps reports complete while still failing the runner exit
+    status.
+  - **Activating the background estimation error metric now:** Rejected because
+    the metric contract requires estimated backgrounds that the runner cannot
+    yet supply. Premature activation would produce meaningless scores.
+- **Consequences:**
+  **Positive:**
+  - The frozen core and public API remain untouched; the framework consumes
+    only `dist/index.js`.
+  - Reports are deterministic, environment-independent in the `results` block,
+    and ready for golden regression and CI without normalization.
+  - Public API usage is auditable in a single adapter module.
+  - The future CLI can import the runner and delegate benchmark execution.
+  - Failure behavior is explicit and never silently swallows defects.
+
+  **Negative:**
+  - Reports require a built `dist/` because the runner consumes the public
+    API.
+  - The report schema is a new committed contract that must be versioned when
+    it changes (`benchmarkVersion`).
+
+- **Rationale:** A single adapter keeps the framework's public API dependency
+  explicit, and a report split into deterministic `results` and informational
+  `execution` blocks makes golden regression straightforward without
+  environment noise. Per-case error handling and explicit statuses preserve
+  determinism while keeping failures visible. Postponing background estimation
+  error honors the metric contract until the runner can supply the required
+  context.
