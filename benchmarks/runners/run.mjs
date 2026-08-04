@@ -18,6 +18,7 @@
 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { performance } from "node:perf_hooks";
 import { executeCase } from "./execute-case.mjs";
 import {
   BenchmarkManifestError,
@@ -41,18 +42,32 @@ const DEFAULT_REPORTS_DIR = join(REPO_ROOT, "benchmarks", "reports");
 /**
  * Run a benchmark suite and build a deterministic report.
  *
+ * The optional `onCaseResult` callback receives `(caseId, durationMs)` after
+ * every enabled case finishes executing. It is a strictly optional timing
+ * observation hook for measurement tooling: it never influences execution,
+ * never modifies the report, and has no effect on the deterministic `results`
+ * block. Disabled cases are not executed and are not reported through the
+ * callback.
+ *
  * @param {string} suitePath - Absolute path to the JSON manifest file.
+ * @param {{ onCaseResult?: (caseId: string, durationMs: number) => void }} [options]
+ *   - Optional observation hook (default: none).
  * @returns {Promise<object>} The benchmark report (see `report.mjs`).
  * @throws {BenchmarkManifestError} When the manifest is unreadable or invalid.
  */
-export async function runBenchmarkSuite(suitePath) {
+export async function runBenchmarkSuite(suitePath, options = {}) {
   const manifest = await loadBenchmarkManifest(suitePath);
   const resolved = resolveBenchmarkManifest(manifest, suitePath);
   const manifestDir = dirname(suitePath);
 
   const caseResults = [];
   for (const case_ of resolved.cases) {
-    caseResults.push(await executeCase(case_, manifestDir));
+    const startedAt = performance.now();
+    const result = await executeCase(case_, manifestDir);
+    if (case_.enabled && options.onCaseResult !== undefined) {
+      options.onCaseResult(result.id, performance.now() - startedAt);
+    }
+    caseResults.push(result);
   }
 
   return buildReport(resolved, caseResults);

@@ -138,6 +138,32 @@ describe("benchmark runner execution", () => {
     expect(disabled?.errors).toBeUndefined();
   });
 
+  it("reports per-case durations through the optional timing hook", async () => {
+    const timings = new Map();
+    await runBenchmarkSuite(suitePath, {
+      onCaseResult: (caseId, durationMs) => timings.set(caseId, durationMs),
+    });
+
+    expect(timings.size).toBe(FIXTURE_IDS.length);
+    for (const caseId of FIXTURE_IDS) {
+      expect(timings.has(caseId)).toBe(true);
+      const durationMs = timings.get(caseId);
+      expect(Number.isFinite(durationMs)).toBe(true);
+      expect(durationMs).toBeGreaterThanOrEqual(0);
+    }
+    expect(timings.has(DISABLED_ID)).toBe(false);
+  });
+
+  it("keeps the report byte-identical when the timing hook is provided", async () => {
+    const plain = serializeReport(await runBenchmarkSuite(suitePath));
+    const observed = serializeReport(
+      await runBenchmarkSuite(suitePath, {
+        onCaseResult: () => {},
+      }),
+    );
+    expect(observed).toBe(plain);
+  });
+
   it("reports alpha accuracy close to perfect for clean fixtures", async () => {
     const report = await runBenchmarkSuite(suitePath);
     const simpleDisc = report.results.cases.find((case_) => case_.id === "simple-disc");

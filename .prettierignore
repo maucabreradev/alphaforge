@@ -7,3 +7,8 @@ benchmarks/datasets/synthetic.json
 # Derived artifact owned by the golden extractor (serializeGoldenBaseline).
 # Do not reformat: the extractor rewrites this file on every regeneration.
 benchmarks/golden/
+
+# Derived artifact owned by the performance baseline extractor
+# (serializePerformanceBaseline). Do not reformat: the extractor rewrites this
+# file on every regeneration.
+benchmarks/performance/synthetic-v1.json

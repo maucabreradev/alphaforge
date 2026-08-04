@@ -2,15 +2,15 @@
 
 ## AlphaForge Quality Benchmark Framework
 
-**Version:** 1.4.0
+**Version:** 1.5.0
 
-**Status:** Phase 3.3 — Benchmark Stability Layer. Phase 1 (dataset
-architecture and benchmark schema), Phase 2 (metric implementations), Phase
-3.1 (synthetic fixture definitions and generators), Phase 3.2 (runner
-execution and deterministic reports), and Phase 3.3 (golden regression,
-synthetic-v1 baseline, regression comparator, and the `benchmark:test`
-command) are complete. GitHub Actions workflow execution and benchmark report
-artifact upload, plus performance baselines, remain pending.
+**Status:** Phase 3.3 — Benchmark Stability Layer is complete. Phase 1
+(dataset architecture and benchmark schema), Phase 2 (metric
+implementations), Phase 3.1 (synthetic fixture definitions and generators),
+Phase 3.2 (runner execution and deterministic reports), and Phase 3.3 (golden
+regression, synthetic-v1 baseline, regression comparator, the `benchmark:test`
+command, GitHub Actions workflow execution with benchmark report artifact
+upload, and the local performance baseline) are complete.
 
 ---
 
@@ -98,6 +98,13 @@ benchmarks/
     comparator.mjs   # Pure golden-vs-report comparison engine
     report.mjs       # Deterministic comparison serialization and summaries
     check.mjs        # Regression check CLI
+  performance/       # Performance baseline layer (purely observational, local tool)
+    types.mjs        # Performance report and baseline schemas, validation, rounding
+    thresholds.mjs   # Acceptable slowdown factors (WARNING 2x, FAIL 3x)
+    measure.mjs      # Wall-clock measurement of the benchmark runner
+    baseline.mjs     # Official reference baseline extraction (derived, do not edit)
+    compare.mjs      # Pure measured-vs-baseline comparison engine
+    check.mjs        # Performance regression check CLI
   reports/           # Generated benchmark reports (gitignored)
 ```
 
@@ -658,18 +665,122 @@ The command:
   does not block CI.
 
 The command is intentionally not coupled to `pnpm test`: unit tests and
-quality benchmarks measure different things and must stay separable. GitHub
-Actions workflow execution and benchmark report artifact upload remain future
-work.
+quality benchmarks measure different things and must stay separable.
+
+### 10.5.1 CI integration
+
+**(Normative)**
+
+The GitHub Actions workflow (`.github/workflows/ci.yml`) runs
+`pnpm benchmark:test` in a dedicated `benchmarks` job. Because the command
+exits with code `1` only when the comparison status is `failed`, a quality
+regression fails CI exactly when the reproducible local command reports it.
+`warning` and `passed` statuses do not fail CI (ADR-021). The job uploads the
+generated report and comparison (`benchmarks/reports/*.json`) as workflow
+artifacts (`benchmark-reports`) on every run — including failed ones — so
+regression evidence is preserved for review. The job is deterministic by
+construction: fixture regeneration, execution, and comparison are all
+deterministic, and reports never contain timestamps or absolute paths.
 
 ### 10.6 Performance baselines
 
-**(Informative)**
+**(Normative)**
 
-Performance regression is explicitly out of scope for golden regression.
-A future `benchmarks/performance/` directory is reserved for execution time,
-memory usage, and image throughput measurement. Quality regression must not
-be blocked on performance baselines; the two systems remain separate.
+Performance regression is separate from golden regression (ADR-021). Golden
+regression compares quality scores under tolerances; performance baselines
+compare wall-clock execution time. The two systems are independent: quality
+regression must not be blocked on performance baselines, and performance
+measurement must never influence benchmark execution, deterministic
+benchmark reports, quality evaluation, or golden regression results. The
+performance subsystem is purely observational.
+
+#### 10.6.1 Measurement
+
+The performance layer lives in `benchmarks/performance/`. Measurement is a
+local developer tool: it never runs in CI because wall-clock execution time
+is environment-dependent and would make CI results flaky.
+
+```bash
+pnpm benchmark:perf
+```
+
+The command chains build, fixture generation, measurement, and comparison:
+
+```bash
+pnpm build
+node benchmarks/fixtures/generators/generate.mjs
+node benchmarks/performance/measure.mjs --suite benchmarks/datasets/synthetic.json \
+  --out benchmarks/reports/performance.json
+node benchmarks/performance/check.mjs \
+  --baseline benchmarks/performance/synthetic-v1.json \
+  --report benchmarks/reports/performance.json
+```
+
+`measure.mjs` runs the suite through the benchmark runner and records the
+wall-clock duration of every enabled case plus the suite total. It consumes
+the runner through its optional timing callback
+(`runBenchmarkSuite(suitePath, { onCaseResult })`), which is strictly
+observational: it never modifies benchmark execution and never touches the
+deterministic report — the report `results` block stays byte-identical with
+or without measurement. The measured report is written to
+`benchmarks/reports/performance.json` (gitignored). Durations are rounded to
+whole milliseconds; the report records the Node version, platform, and
+architecture of the measuring machine for context.
+
+#### 10.6.2 Official reference baseline
+
+The committed `benchmarks/performance/synthetic-v1.json` is the project's
+**official reference baseline**. It records the execution time of the current
+implementation on the maintainer's reference environment, including the
+reference `environment` metadata (Node version, platform, architecture).
+
+The official baseline MUST be derived from a measured report by the
+extractor, never hand-written:
+
+```bash
+node benchmarks/performance/baseline.mjs \
+  --report benchmarks/reports/performance.json \
+  --out benchmarks/performance/synthetic-v1.json
+```
+
+The extractor includes only cases that passed execution in the measured
+report; a failed case has no meaningful reference duration. The baseline MUST
+NOT be routinely regenerated by contributors: regenerating it records a new
+official measurement and requires explicit, reviewed action, exactly like the
+golden baseline (ADR-021). Local or CI-runner measurements MUST never be
+committed as baselines.
+
+#### 10.6.3 Acceptable limits
+
+**(Normative)**
+
+Acceptable performance limits are defined in
+`benchmarks/performance/thresholds.mjs` as multiplicative slowdown factors
+over the official reference durations:
+
+| Limit   | Factor | Meaning                                               |
+| ------- | ------ | ----------------------------------------------------- |
+| WARNING | `2.0`  | `actual > reference * 2` flags a warning (advisory).  |
+| FAIL    | `3.0`  | `actual > reference * 3` is a performance regression. |
+
+Classification of a baseline case:
+
+| State   | Condition                                                |
+| ------- | -------------------------------------------------------- |
+| PASS    | `actual <= reference * 2.0`                              |
+| WARNING | `reference * 2.0 < actual <= reference * 3.0` (advisory) |
+| FAIL    | `actual > reference * 3.0`                               |
+
+Boundary values are inclusive on the acceptance side: exactly `2.0x` is PASS
+and exactly `3.0x` is WARNING. A baseline case missing from the measured
+report is a FAIL; measured cases without a baseline entry are informational
+only. The limits are deliberately generous because wall-clock time varies
+between machines and loads: the goal is detecting gross algorithmic
+regressions (for example, an accidental complexity change in a hot path),
+never micro-timing differences. WARNING is advisory only; it requires review
+but the check exits with code `0`. The check exits with code `1` only when
+the comparison status is `failed`. The comparison result is written next to
+the measured report (`benchmarks/reports/performance-comparison.json`).
 
 ---
 
@@ -717,5 +828,11 @@ reports, while manual validation workflows focus on human inspection.
 - `benchmarks/regression/comparator.mjs`
 - `benchmarks/regression/report.mjs`
 - `benchmarks/regression/check.mjs`
+- `benchmarks/performance/types.mjs`
+- `benchmarks/performance/thresholds.mjs`
+- `benchmarks/performance/measure.mjs`
+- `benchmarks/performance/baseline.mjs`
+- `benchmarks/performance/compare.mjs`
+- `benchmarks/performance/check.mjs`
 - `docs/validation-strategy.md`
 - `ADR-018`, `ADR-019`, `ADR-020`, and `ADR-021` in `ADR.md`

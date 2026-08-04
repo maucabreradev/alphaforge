@@ -1027,12 +1027,16 @@ baseline - tolerance`. Example: baseline `0.990`, tolerance `0.005`,
     generator, the runner, and the regression check so a fresh checkout can
     reproduce the comparison. The command exits with code `1` only when the
     comparison status is `failed`; `warning` and `passed` exit with code `0`.
-    GitHub Actions workflow execution and artifact upload remain future work
-    and are not part of this phase.
+    The GitHub Actions workflow runs this command in a dedicated `benchmarks`
+    job and uploads the generated reports as artifacts, so a quality
+    regression fails CI deterministically.
   - Performance regression is explicitly out of scope for golden regression.
-    A future `benchmarks/performance/` directory is reserved for execution
-    time, memory usage, and throughput measurement. Quality regression must
-    not be blocked on performance baselines.
+    The `benchmarks/performance/` subsystem is a purely observational, local
+    developer tool: it measures the wall-clock execution time of the benchmark
+    runner and compares it against the committed official reference baseline
+    under multiplicative slowdown limits. It never runs in CI and never
+    influences quality evaluation. Quality regression must not be blocked on
+    performance baselines.
 - **Rejected Alternatives:**
   - **Comparing generated PNG files or full reports:** Rejected because byte
     identity is not guaranteed across environments and sharp versions

@@ -1,0 +1,67 @@
+{
+  "version": "1.0.0",
+  "suite": "alphaforge-synthetic-benchmark-suite",
+  "reference": {
+    "nodeVersion": "v22.23.1",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "cases": [
+    {
+      "id": "color-spill-001",
+      "durationMs": 129
+    },
+    {
+      "id": "colored-bg-001",
+      "durationMs": 106
+    },
+    {
+      "id": "feathered-disc-001",
+      "durationMs": 94
+    },
+    {
+      "id": "jagged-silhouette-001",
+      "durationMs": 86
+    },
+    {
+      "id": "linear-gradient-001",
+      "durationMs": 91
+    },
+    {
+      "id": "low-opacity-001",
+      "durationMs": 69
+    },
+    {
+      "id": "near-black-bg-001",
+      "durationMs": 80
+    },
+    {
+      "id": "noise-detail-001",
+      "durationMs": 85
+    },
+    {
+      "id": "polygon-001",
+      "durationMs": 75
+    },
+    {
+      "id": "rectangle-001",
+      "durationMs": 65
+    },
+    {
+      "id": "semi-transparent-glow",
+      "durationMs": 76
+    },
+    {
+      "id": "simple-disc",
+      "durationMs": 71
+    },
+    {
+      "id": "thin-edges",
+      "durationMs": 59
+    },
+    {
+      "id": "thin-ring-001",
+      "durationMs": 57
+    }
+  ]
+}

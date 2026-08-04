@@ -29,6 +29,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "benchmark:test": "pnpm build && node benchmarks/fixtures/generators/generate.mjs && node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json --out benchmarks/reports/synthetic.json && node benchmarks/regression/check.mjs --golden benchmarks/golden/synthetic-v1.json --report benchmarks/reports/synthetic.json",
+    "benchmark:perf": "pnpm build && node benchmarks/fixtures/generators/generate.mjs && node benchmarks/performance/measure.mjs --suite benchmarks/datasets/synthetic.json --out benchmarks/reports/performance.json && node benchmarks/performance/check.mjs --baseline benchmarks/performance/synthetic-v1.json --report benchmarks/reports/performance.json",
     "prepublishOnly": "pnpm run build && pnpm run typecheck && pnpm run test"
   },
   "keywords": [

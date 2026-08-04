@@ -265,14 +265,14 @@
 ##### CI Integration
 
 - [x] Add reproducible benchmark command (`benchmark:test`, exits 1 on FAIL regressions)
-- [ ] Run benchmarks in the GitHub Actions workflow and fail CI on unacceptable regression
-- [ ] Preserve benchmark reports as CI artifacts
+- [x] Run benchmarks in the GitHub Actions workflow and fail CI on unacceptable regression
+- [x] Preserve benchmark reports as CI artifacts
 
 ##### Performance Baseline
 
-- [ ] Measure benchmark execution time
-- [ ] Define acceptable performance limits
-- [ ] Detect performance regressions
+- [x] Measure benchmark execution time
+- [x] Define acceptable performance limits
+- [x] Detect performance regressions
 
 ---
 
