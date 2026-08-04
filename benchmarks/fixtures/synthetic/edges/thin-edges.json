@@ -1,0 +1,29 @@
+{
+  "id": "thin-edges",
+  "category": "edges",
+  "difficulty": "medium",
+  "enabled": true,
+  "description": "Six hair-like strands between one and two pixels wide, crossing the canvas in different directions.",
+  "purpose": "edge-preservation",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "hairLines",
+    "segments": [
+      [20, 40, 236, 96, 0.6],
+      [20, 80, 236, 40, 0.6],
+      [40, 20, 120, 236, 0.6],
+      [140, 20, 180, 236, 0.6],
+      [60, 130, 236, 160, 1.2],
+      [90, 180, 236, 120, 0.8]
+    ],
+    "halfWidth": 0.6,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.85, 0.1, 0.1]
+  }
+}

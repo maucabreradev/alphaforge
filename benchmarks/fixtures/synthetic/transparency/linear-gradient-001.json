@@ -1,0 +1,24 @@
+{
+  "id": "linear-gradient-001",
+  "category": "transparency",
+  "difficulty": "medium",
+  "enabled": true,
+  "description": "A diagonal linear alpha gradient from fully transparent to 0.92 alpha, with a horizontally varying foreground.",
+  "purpose": "alpha-precision",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "linearGradient",
+    "start": [30, 200],
+    "end": [226, 56],
+    "startAlpha": 0.0,
+    "endAlpha": 0.92
+  },
+  "foreground": {
+    "type": "gradient",
+    "startColor": [0.2, 0.1, 0.7],
+    "endColor": [0.9, 0.1, 0.3]
+  }
+}

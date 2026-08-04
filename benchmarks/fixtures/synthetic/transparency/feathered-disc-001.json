@@ -1,0 +1,23 @@
+{
+  "id": "feathered-disc-001",
+  "category": "transparency",
+  "difficulty": "medium",
+  "enabled": true,
+  "description": "A semi-transparent disc at 0.8 opacity with a wide 34-pixel feathered edge.",
+  "purpose": "alpha-precision",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "disc",
+    "center": [128, 128],
+    "innerRadius": 70,
+    "outerRadius": 104,
+    "opacity": 0.8
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.3, 0.6, 0.85]
+  }
+}

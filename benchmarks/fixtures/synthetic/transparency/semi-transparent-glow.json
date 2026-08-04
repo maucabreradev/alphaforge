@@ -1,0 +1,24 @@
+{
+  "id": "semi-transparent-glow",
+  "category": "transparency",
+  "difficulty": "hard",
+  "enabled": true,
+  "description": "A soft radial glow falling from 0.85 alpha at the center to fully transparent at the outer radius.",
+  "purpose": "alpha-precision",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "radialGlow",
+    "center": [128, 128],
+    "innerRadius": 0,
+    "outerRadius": 116,
+    "startAlpha": 0.85,
+    "endAlpha": 0.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.95, 0.4, 0.2]
+  }
+}

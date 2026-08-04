@@ -1,0 +1,25 @@
+{
+  "id": "polygon-001",
+  "category": "alpha",
+  "difficulty": "medium",
+  "enabled": true,
+  "description": "A regular pentagon with a smooth feathered edge on white and black backgrounds.",
+  "purpose": "alpha-geometry",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "polygon",
+    "center": [128, 128],
+    "sides": 5,
+    "innerRadius": 70,
+    "outerRadius": 84,
+    "rotationDeg": 0,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.9, 0.6, 0.1]
+  }
+}

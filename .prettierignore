@@ -1,1 +1,5 @@
 .github/pull_request_template.md
+
+# Derived artifact owned by the fixture generator (serializeManifest).
+# Do not reformat: the generator rewrites this file on every run.
+benchmarks/datasets/synthetic.json

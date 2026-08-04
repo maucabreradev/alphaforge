@@ -5,95 +5,378 @@
   "description": "Deterministic synthetic benchmarks with known ground truth for quantitative regression testing.",
   "cases": [
     {
-      "id": "simple-disc",
-      "category": "synthetic",
-      "difficulty": "easy",
-      "enabled": true,
-      "description": "A simple circle on flat white and black backgrounds.",
-      "inputs": {
-        "observationA": "../reconstruction/synthetic/simple-disc-white.png",
-        "observationB": "../reconstruction/synthetic/simple-disc-black.png",
-        "backgroundA": [1.0, 1.0, 1.0],
-        "backgroundB": [0.0, 0.0, 0.0]
-      },
-      "expected": {
-        "alpha": "../reconstruction/expected/simple-disc-alpha.png",
-        "foreground": "../reconstruction/expected/simple-disc-foreground.png"
-      },
-      "pipeline": {
-        "cleanup": {
-          "threshold": {
-            "alphaLow": 0.0,
-            "alphaHigh": 1.0
-          }
-        }
-      }
-    },
-    {
-      "id": "thin-edges",
-      "category": "synthetic",
-      "difficulty": "medium",
-      "enabled": true,
-      "description": "Thin structures to test edge preservation during reconstruction and cleanup.",
-      "inputs": {
-        "observationA": "../reconstruction/synthetic/thin-edges-white.png",
-        "observationB": "../reconstruction/synthetic/thin-edges-black.png",
-        "backgroundA": [1.0, 1.0, 1.0],
-        "backgroundB": [0.0, 0.0, 0.0]
-      },
-      "expected": {
-        "alpha": "../reconstruction/expected/thin-edges-alpha.png",
-        "foreground": "../reconstruction/expected/thin-edges-foreground.png"
-      },
-      "pipeline": {
-        "cleanup": {
-          "threshold": {
-            "alphaLow": 0.0,
-            "alphaHigh": 1.0
-          }
-        }
-      }
-    },
-    {
-      "id": "semi-transparent-glow",
-      "category": "synthetic",
+      "id": "color-spill-001",
+      "category": "difficult",
       "difficulty": "hard",
       "enabled": true,
-      "description": "Soft semi-transparent glow to test halo reduction.",
+      "description": "A disc whose observations are deterministically contaminated with background color bleed on semi-transparent edge pixels.",
       "inputs": {
-        "observationA": "../reconstruction/synthetic/glow-white.png",
-        "observationB": "../reconstruction/synthetic/glow-black.png",
-        "backgroundA": [1.0, 1.0, 1.0],
-        "backgroundB": [0.0, 0.0, 0.0]
+        "observationA": "../reconstruction/synthetic/color-spill-001-a.png",
+        "observationB": "../reconstruction/synthetic/color-spill-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
       },
       "expected": {
-        "alpha": "../reconstruction/expected/glow-alpha.png",
-        "foreground": "../reconstruction/expected/glow-foreground.png"
+        "alpha": "../reconstruction/expected/color-spill-001-alpha.png",
+        "foreground": "../reconstruction/expected/color-spill-001-foreground.png"
+      }
+    },
+    {
+      "id": "colored-bg-001",
+      "category": "backgrounds",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "A disc rendered on red and blue backgrounds, testing reconstruction and halo reduction with strongly colored backgrounds.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/colored-bg-001-a.png",
+        "observationB": "../reconstruction/synthetic/colored-bg-001-b.png",
+        "backgroundA": [
+          0.85,
+          0.1,
+          0.2
+        ],
+        "backgroundB": [
+          0.1,
+          0.2,
+          0.85
+        ]
       },
-      "pipeline": {
-        "cleanup": {
-          "threshold": {
-            "alphaLow": 0.0,
-            "alphaHigh": 1.0
-          }
-        }
+      "expected": {
+        "alpha": "../reconstruction/expected/colored-bg-001-alpha.png",
+        "foreground": "../reconstruction/expected/colored-bg-001-foreground.png"
       }
     },
     {
       "id": "disabled-example",
-      "category": "synthetic",
+      "category": "alpha",
       "difficulty": "easy",
       "enabled": false,
-      "description": "A placeholder case demonstrating the enabled flag. It is skipped by the runner.",
+      "description": "A regular hexagon that demonstrates the enabled flag. Assets are generated, but the runner skips this case.",
       "inputs": {
-        "observationA": "../reconstruction/synthetic/disabled-white.png",
-        "observationB": "../reconstruction/synthetic/disabled-black.png",
-        "backgroundA": [1.0, 1.0, 1.0],
-        "backgroundB": [0.0, 0.0, 0.0]
+        "observationA": "../reconstruction/synthetic/disabled-example-a.png",
+        "observationB": "../reconstruction/synthetic/disabled-example-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
       },
       "expected": {
-        "alpha": "../reconstruction/expected/disabled-alpha.png",
-        "foreground": "../reconstruction/expected/disabled-foreground.png"
+        "alpha": "../reconstruction/expected/disabled-example-alpha.png",
+        "foreground": "../reconstruction/expected/disabled-example-foreground.png"
+      }
+    },
+    {
+      "id": "feathered-disc-001",
+      "category": "transparency",
+      "difficulty": "medium",
+      "enabled": true,
+      "description": "A semi-transparent disc at 0.8 opacity with a wide 34-pixel feathered edge.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/feathered-disc-001-a.png",
+        "observationB": "../reconstruction/synthetic/feathered-disc-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/feathered-disc-001-alpha.png",
+        "foreground": "../reconstruction/expected/feathered-disc-001-foreground.png"
+      }
+    },
+    {
+      "id": "jagged-silhouette-001",
+      "category": "edges",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "An irregular 14-sided silhouette with deterministic per-vertex jitter, producing a jagged edge contour.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/jagged-silhouette-001-a.png",
+        "observationB": "../reconstruction/synthetic/jagged-silhouette-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/jagged-silhouette-001-alpha.png",
+        "foreground": "../reconstruction/expected/jagged-silhouette-001-foreground.png"
+      }
+    },
+    {
+      "id": "linear-gradient-001",
+      "category": "transparency",
+      "difficulty": "medium",
+      "enabled": true,
+      "description": "A diagonal linear alpha gradient from fully transparent to 0.92 alpha, with a horizontally varying foreground.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/linear-gradient-001-a.png",
+        "observationB": "../reconstruction/synthetic/linear-gradient-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/linear-gradient-001-alpha.png",
+        "foreground": "../reconstruction/expected/linear-gradient-001-foreground.png"
+      }
+    },
+    {
+      "id": "low-opacity-001",
+      "category": "difficult",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "A disc whose maximum alpha is 0.15, stressing reconstruction precision in low-opacity regions.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/low-opacity-001-a.png",
+        "observationB": "../reconstruction/synthetic/low-opacity-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/low-opacity-001-alpha.png",
+        "foreground": "../reconstruction/expected/low-opacity-001-foreground.png"
+      }
+    },
+    {
+      "id": "near-black-bg-001",
+      "category": "backgrounds",
+      "difficulty": "medium",
+      "enabled": true,
+      "description": "A disc rendered on a pure white background and a near-black rendered background, testing halo behavior with a non-neutral background B.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/near-black-bg-001-a.png",
+        "observationB": "../reconstruction/synthetic/near-black-bg-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0.02,
+          0.02,
+          0.02
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/near-black-bg-001-alpha.png",
+        "foreground": "../reconstruction/expected/near-black-bg-001-foreground.png"
+      }
+    },
+    {
+      "id": "noise-detail-001",
+      "category": "difficult",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "A disc whose alpha carries deterministic seeded high-frequency noise, stressing refinement and cleanup layers.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/noise-detail-001-a.png",
+        "observationB": "../reconstruction/synthetic/noise-detail-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/noise-detail-001-alpha.png",
+        "foreground": "../reconstruction/expected/noise-detail-001-foreground.png"
+      }
+    },
+    {
+      "id": "polygon-001",
+      "category": "alpha",
+      "difficulty": "medium",
+      "enabled": true,
+      "description": "A regular pentagon with a smooth feathered edge on white and black backgrounds.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/polygon-001-a.png",
+        "observationB": "../reconstruction/synthetic/polygon-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/polygon-001-alpha.png",
+        "foreground": "../reconstruction/expected/polygon-001-foreground.png"
+      }
+    },
+    {
+      "id": "rectangle-001",
+      "category": "alpha",
+      "difficulty": "easy",
+      "enabled": true,
+      "description": "A fully opaque rectangle with a narrow feathered edge on white and black backgrounds.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/rectangle-001-a.png",
+        "observationB": "../reconstruction/synthetic/rectangle-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/rectangle-001-alpha.png",
+        "foreground": "../reconstruction/expected/rectangle-001-foreground.png"
+      }
+    },
+    {
+      "id": "semi-transparent-glow",
+      "category": "transparency",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "A soft radial glow falling from 0.85 alpha at the center to fully transparent at the outer radius.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/semi-transparent-glow-a.png",
+        "observationB": "../reconstruction/synthetic/semi-transparent-glow-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/semi-transparent-glow-alpha.png",
+        "foreground": "../reconstruction/expected/semi-transparent-glow-foreground.png"
+      }
+    },
+    {
+      "id": "simple-disc",
+      "category": "alpha",
+      "difficulty": "easy",
+      "enabled": true,
+      "description": "A fully opaque disc with a soft feathered edge on white and black backgrounds.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/simple-disc-a.png",
+        "observationB": "../reconstruction/synthetic/simple-disc-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/simple-disc-alpha.png",
+        "foreground": "../reconstruction/expected/simple-disc-foreground.png"
+      }
+    },
+    {
+      "id": "thin-edges",
+      "category": "edges",
+      "difficulty": "medium",
+      "enabled": true,
+      "description": "Six hair-like strands between one and two pixels wide, crossing the canvas in different directions.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/thin-edges-a.png",
+        "observationB": "../reconstruction/synthetic/thin-edges-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/thin-edges-alpha.png",
+        "foreground": "../reconstruction/expected/thin-edges-foreground.png"
+      }
+    },
+    {
+      "id": "thin-ring-001",
+      "category": "edges",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "A thin annulus approximately three pixels wide with lightly feathered edges.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/thin-ring-001-a.png",
+        "observationB": "../reconstruction/synthetic/thin-ring-001-b.png",
+        "backgroundA": [
+          1,
+          1,
+          1
+        ],
+        "backgroundB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/thin-ring-001-alpha.png",
+        "foreground": "../reconstruction/expected/thin-ring-001-foreground.png"
       }
     }
   ]

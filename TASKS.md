@@ -231,8 +231,17 @@
 
 ### Phase 3 — Fixtures, reports, and regression
 
-- [ ] Synthetic golden fixture generator
-- [ ] Deterministic fixture generation tests
+#### Phase 3.1 — Synthetic benchmark fixtures
+
+- [x] Synthetic fixture definitions (15 committed definitions across 5 categories, ADR-019)
+- [x] Deterministic fixture generators (shapes, Porter-Duff compositing, contamination, PNG encoding)
+- [x] Derived synthetic suite manifest regeneration
+- [x] Deterministic fixture generation tests (schema, shapes, compositing, byte-identical regeneration, generator isolation)
+- [x] Documentation updates (`docs/benchmarks.md` v1.2.0, `benchmarks/README.md`, `scripts/README.md`, `ARCHITECTURE.md`)
+
+#### Phase 3.2 — Reports and regression
+
+- [ ] Runner metric integration
 - [ ] Report generation
 - [ ] Golden score regression suites
 - [ ] Reusable benchmark definitions for the CLI

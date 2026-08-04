@@ -1,0 +1,23 @@
+{
+  "id": "simple-disc",
+  "category": "alpha",
+  "difficulty": "easy",
+  "enabled": true,
+  "description": "A fully opaque disc with a soft feathered edge on white and black backgrounds.",
+  "purpose": "alpha-geometry",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "disc",
+    "center": [128, 128],
+    "innerRadius": 92,
+    "outerRadius": 100,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.31, 0.12, 0.53]
+  }
+}

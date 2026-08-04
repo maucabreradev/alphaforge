@@ -1,0 +1,25 @@
+{
+  "id": "disabled-example",
+  "category": "alpha",
+  "difficulty": "easy",
+  "enabled": false,
+  "description": "A regular hexagon that demonstrates the enabled flag. Assets are generated, but the runner skips this case.",
+  "purpose": "alpha-geometry",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "polygon",
+    "center": [128, 128],
+    "sides": 6,
+    "innerRadius": 60,
+    "outerRadius": 70,
+    "rotationDeg": 15,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.9, 0.3, 0.3]
+  }
+}

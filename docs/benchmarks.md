@@ -2,10 +2,13 @@
 
 ## AlphaForge Quality Benchmark Framework
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 
-**Status:** Phase 2 — Metric implementations. Phase 1 (dataset architecture
-and benchmark schema) is complete.
+**Status:** Phase 3.1 — Synthetic benchmark fixtures. Phase 1 (dataset
+architecture and benchmark schema), Phase 2 (metric implementations), and
+Phase 3.1 (synthetic fixture definitions and generators) are complete.
+Phase 3.2 (runner metric integration, reports, and golden regression) is
+pending.
 
 ---
 
@@ -67,6 +70,9 @@ benchmarks/
   metrics/           # Metric contract and metric implementations
     helpers/         # Pure deterministic metric helper modules
   runners/           # Benchmark runner
+  fixtures/          # Synthetic fixture definitions and generators
+    synthetic/       # Committed fixture definitions (JSON, source of truth)
+    generators/      # Deterministic fixture generation pipeline
   reconstruction/    # Generated fixtures
     synthetic/       # Deterministic synthetic fixtures
     real/            # Real AI-generated assets (gitignored)
@@ -218,7 +224,7 @@ The following metrics are implemented in Phase 2:
 | `alpha-accuracy`              | `benchmarks/metrics/alpha-accuracy.mjs`              | `1 - MAE(actualAlpha, expectedAlpha)`                                                    | `expectedAlpha`                                    |
 | `edge-preservation`           | `benchmarks/metrics/edge-preservation.mjs`           | `1 - MAE` over the ground-truth edge pixels                                              | `expectedAlpha` and edge pixels                    |
 | `halo-reduction`              | `benchmarks/metrics/halo-reduction.mjs`              | `1 - mean` normalized linear RGB distance over ground-truth semi-transparent edge pixels | `expectedAlpha`, `expectedForeground`, halo pixels |
-| `background-estimation-error` | `benchmarks/metrics/background-estimation-error.mjs` | Not applicable until Phase 3 supplies estimated background colors                        | Runner-provided estimated backgrounds              |
+| `background-estimation-error` | `benchmarks/metrics/background-estimation-error.mjs` | Not applicable until a later phase supplies estimated background colors                  | Runner-provided estimated backgrounds              |
 
 Edge and halo regions MUST always be defined by the ground-truth expected
 alpha, never by the reconstructed alpha.
@@ -252,6 +258,43 @@ deterministic, immutable, and independent, and provide:
 - They are used for qualitative inspection and manual QA.
 - Quantitative metrics requiring ground truth MUST be skipped.
 
+### 7.3 Synthetic fixture generation
+
+**(Normative)**
+
+Synthetic fixture definitions live in `benchmarks/fixtures/synthetic/` as one
+JSON file per fixture. Definitions are the source of truth: every definition
+contains the full recipe (dimensions, backgrounds, shape, foreground, optional
+contamination) needed to reproduce the fixture deterministically.
+
+The generators in `benchmarks/fixtures/generators/` MUST:
+
+- Generate observations using the forward Porter-Duff "over" equation
+  `C = αF + (1 - α)B` in linear RGB.
+- Encode sRGB only at the PNG boundary via the public API
+  (`linearToSrgb`), never inside the compositing pipeline.
+- Be fully deterministic: the same definitions and environment always
+  produce byte-identical PNGs.
+- Consume only the public API, `sharp`, and Node built-ins. They MUST NOT
+  import from `src/`, `validation/`, or `scripts/`.
+- Never modify the ground truth when applying contamination. Contamination
+  (for example, background color spill) affects only the observation; the
+  expected alpha and foreground stay exact.
+
+`benchmarks/datasets/synthetic.json` is a derived artifact: it is generated
+from the definitions by the generator and MUST NOT be edited by hand. After
+changing a definition, regenerate it:
+
+```bash
+pnpm build
+node benchmarks/fixtures/generators/generate.mjs
+```
+
+PNG encoding quantizes the exact linear ground truth to 8-bit values (1/255
+steps). This is the same precision limit real AI-generated assets have, and it
+MUST be documented as a limitation; the exact ground truth remains recoverable
+from the definitions and generator code.
+
 ---
 
 ## 8. Runner
@@ -270,7 +313,7 @@ The runner MUST NOT:
 
 - Import from `src/` or `validation/workflows/`.
 - Modify the public API.
-- Execute metrics (runner metric integration is scheduled for Phase 3).
+- Execute metrics (runner metric integration is scheduled for Phase 3.2).
 
 ---
 
@@ -299,6 +342,9 @@ reports, while manual validation workflows focus on human inspection.
 - `benchmarks/README.md`
 - `benchmarks/datasets/synthetic.json`
 - `benchmarks/datasets/real.json`
+- `benchmarks/fixtures/synthetic/`
+- `benchmarks/fixtures/generators/`
+- `benchmarks/fixtures/README.md`
 - `benchmarks/metrics/types.mjs`
 - `benchmarks/metrics/alpha-accuracy.mjs`
 - `benchmarks/metrics/edge-preservation.mjs`
@@ -307,4 +353,4 @@ reports, while manual validation workflows focus on human inspection.
 - `benchmarks/metrics/helpers/`
 - `benchmarks/runners/run.mjs`
 - `docs/validation-strategy.md`
-- `ADR-018` in `ADR.md`
+- `ADR-018` and `ADR-019` in `ADR.md`

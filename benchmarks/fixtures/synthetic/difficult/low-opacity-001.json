@@ -1,0 +1,23 @@
+{
+  "id": "low-opacity-001",
+  "category": "difficult",
+  "difficulty": "hard",
+  "enabled": true,
+  "description": "A disc whose maximum alpha is 0.15, stressing reconstruction precision in low-opacity regions.",
+  "purpose": "refinement-stress",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "disc",
+    "center": [128, 128],
+    "innerRadius": 60,
+    "outerRadius": 76,
+    "opacity": 0.15
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.6, 0.3, 0.9]
+  }
+}

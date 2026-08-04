@@ -19,7 +19,7 @@ describe("benchmark runner skeleton", () => {
   it("preserves synthetic case identifiers and categories", async () => {
     const report = await runBenchmarkSuite(SYNTHETIC_SUITE);
     expect(report.suite.id).toBe("alphaforge-synthetic-benchmark-suite");
-    expect(report.cases).toHaveLength(4);
+    expect(report.cases).toHaveLength(15);
     expect(report.cases.map((case_) => case_.id)).toContain("simple-disc");
     expect(report.cases.map((case_) => case_.id)).toContain("thin-edges");
     expect(report.cases.map((case_) => case_.id)).toContain("semi-transparent-glow");
@@ -51,7 +51,7 @@ describe("benchmark runner skeleton", () => {
     const start = Date.now();
     const report = await runBenchmarkSuite(SYNTHETIC_SUITE);
     const elapsed = Date.now() - start;
-    expect(report.cases).toHaveLength(4);
+    expect(report.cases).toHaveLength(15);
     expect(elapsed).toBeLessThan(1000);
   });
 

@@ -1,0 +1,23 @@
+{
+  "id": "near-black-bg-001",
+  "category": "backgrounds",
+  "difficulty": "medium",
+  "enabled": true,
+  "description": "A disc rendered on a pure white background and a near-black rendered background, testing halo behavior with a non-neutral background B.",
+  "purpose": "halo-reduction",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.02, 0.02, 0.02],
+  "shape": {
+    "type": "disc",
+    "center": [128, 128],
+    "innerRadius": 80,
+    "outerRadius": 84,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.8, 0.5, 0.3]
+  }
+}

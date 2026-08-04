@@ -1,0 +1,26 @@
+{
+  "id": "jagged-silhouette-001",
+  "category": "edges",
+  "difficulty": "hard",
+  "enabled": true,
+  "description": "An irregular 14-sided silhouette with deterministic per-vertex jitter, producing a jagged edge contour.",
+  "purpose": "edge-preservation",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "jaggedSilhouette",
+    "center": [128, 128],
+    "sides": 14,
+    "baseRadius": 88,
+    "jitter": 0.55,
+    "seed": 3,
+    "feather": 2,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.15, 0.5, 0.6]
+  }
+}

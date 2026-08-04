@@ -28,6 +28,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-016 | Refinement Quality Enhancement — Phase 8.7.4                         | Accepted |
 | ADR-017 | Deterministic Transparent Border Cropping                            | Accepted |
 | ADR-018 | Benchmark Framework Architecture                                     | Accepted |
+| ADR-019 | Benchmark Fixture Generation Architecture                            | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -789,3 +790,79 @@ alphaThreshold })` that returns the cropped alpha, cropped foreground, and
   frozen core and public API stable while providing a clear, deterministic, and
   CLI-friendly evaluation layer. JSON manifests and `.mjs` metric modules avoid
   new dependencies and keep the system simple.
+
+## ADR-019: Benchmark Fixture Generation Architecture
+
+- **Status:** Accepted
+- **Context:** Milestone 8.9 Phase 3 needs deterministic synthetic fixtures
+  with exact ground truth to evaluate reconstruction quality. Three questions
+  had to be resolved: where the fixture generator belongs, whether fixture
+  outputs or generator code is the committed source of truth, and how the
+  dataset manifest stays consistent with the fixture set. The benchmark
+  framework must remain a self-contained top-level layer (ADR-018), the public
+  API and the frozen core must not change, and generation must be deterministic
+  with no randomness.
+- **Decision:**
+  - Fixture generation is owned by the benchmark framework in
+    `benchmarks/fixtures/generators/`. It is not moved into `scripts/`, which
+    remains reserved for generic developer utilities.
+  - Committed fixture definitions (JSON files under
+    `benchmarks/fixtures/synthetic/<category>/`) are the single source of
+    truth. Each definition declares dimensions, linear RGB backgrounds,
+    deterministic shape parameters, foreground color, difficulty, and a
+    `purpose` label identifying the quality dimension it evaluates.
+  - Generated assets (observation PNGs and ground-truth PNGs) are written to
+    the gitignored `benchmarks/reconstruction/synthetic/` and
+    `benchmarks/reconstruction/expected/` directories.
+  - `benchmarks/datasets/synthetic.json` is a derived artifact regenerated from
+    the fixture definitions. It is committed for CI and CLI use but must not be
+    edited by hand.
+  - All generation happens in linear RGB. The observations are produced with
+    the forward Porter-Duff "over" compositing equation `C = αF + (1 - α)B`,
+    the exact model the reconstruction inverts. sRGB encoding happens only at
+    the PNG boundary via the public `linearToSrgb` API.
+  - The generator consumes only the public API (`dist/index.js`), `sharp`, and
+    Node built-ins. It never imports from `src/`, `validation/`, or `scripts/`.
+  - Optional deterministic `contamination` may deviate the observations from
+    the clean composite (for example, color-spill on semi-transparent edge
+    pixels). Ground truth always remains the clean alpha and foreground.
+  - Seeded "noise" fixtures derive their values from a deterministic integer
+    hash of pixel coordinates and a fixed seed. No randomness is used.
+  - 8-bit PNG encoding quantizes stored ground truth to 1/255 steps. This is
+    the same precision limit real assets have and is documented as the fixture
+    format limitation.
+- **Rejected Alternatives:**
+  - **Placing the generator in `scripts/`:** Rejected because the benchmark
+    framework must be self-contained (ADR-018). Benchmark-specific generation
+    logic belongs to the framework, while `scripts/` stays a home for generic
+    developer utilities.
+  - **Committing generated assets:** Rejected because it grows the repository
+    and creates stale-artifact risk. Committing the definitions and generator
+    code keeps reproducibility without binary churn.
+  - **Hand-maintained dataset manifest:** Rejected because the manifest would
+    drift from the fixture definitions. Regenerating it from definitions keeps
+    a single source of truth.
+  - **Compositing in sRGB:** Rejected because the reconstruction mathematics
+    operate in linear RGB (ADR-009, alpha reconstruction specification).
+    Compositing in sRGB would produce observations that do not match the
+    model, invalidating the ground truth.
+  - **Importing `src/` internals or validation workflows:** Rejected because
+    the framework must stay independent from the library internals and manual
+    QA workflows, and validation logic must not be reused as benchmark logic.
+- **Consequences:**
+  **Positive:**
+  - Fixtures have exact mathematical ground truth by construction.
+  - The framework remains self-contained, deterministic, and independent of
+    `scripts/` and `validation/`.
+  - The dataset manifest can never diverge from the fixture definitions.
+  - The frozen core and public API remain untouched.
+    **Negative:**
+  - Generation requires a built `dist/` because it consumes the public API.
+  - PNG byte identity is guaranteed only within the same environment and
+    `sharp` version; cross-version byte stability is not promised.
+  - Ground truth is stored at 8-bit precision, matching real assets but not
+    exact linear float precision.
+- **Rationale:** Owning generation inside the benchmark framework preserves the
+  ADR-018 independence guarantees, keeps a single source of truth in the
+  definitions, and produces reproducible ground truth with no new dependencies
+  and no public API changes.

@@ -1,0 +1,27 @@
+{
+  "id": "color-spill-001",
+  "category": "difficult",
+  "difficulty": "hard",
+  "enabled": true,
+  "description": "A disc whose observations are deterministically contaminated with background color bleed on semi-transparent edge pixels.",
+  "purpose": "refinement-stress",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "disc",
+    "center": [128, 128],
+    "innerRadius": 84,
+    "outerRadius": 92,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.25, 0.55, 0.35]
+  },
+  "contamination": {
+    "type": "color-spill",
+    "strength": 0.3
+  }
+}

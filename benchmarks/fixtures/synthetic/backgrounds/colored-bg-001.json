@@ -1,0 +1,23 @@
+{
+  "id": "colored-bg-001",
+  "category": "backgrounds",
+  "difficulty": "hard",
+  "enabled": true,
+  "description": "A disc rendered on red and blue backgrounds, testing reconstruction and halo reduction with strongly colored backgrounds.",
+  "purpose": "halo-reduction",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [0.85, 0.1, 0.2],
+  "backgroundB": [0.1, 0.2, 0.85],
+  "shape": {
+    "type": "disc",
+    "center": [128, 128],
+    "innerRadius": 72,
+    "outerRadius": 78,
+    "opacity": 1.0
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.7, 0.2, 0.8]
+  }
+}

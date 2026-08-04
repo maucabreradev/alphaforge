@@ -1,0 +1,25 @@
+{
+  "id": "noise-detail-001",
+  "category": "difficult",
+  "difficulty": "hard",
+  "enabled": true,
+  "description": "A disc whose alpha carries deterministic seeded high-frequency noise, stressing refinement and cleanup layers.",
+  "purpose": "refinement-stress",
+  "width": 256,
+  "height": 256,
+  "backgroundA": [1.0, 1.0, 1.0],
+  "backgroundB": [0.0, 0.0, 0.0],
+  "shape": {
+    "type": "noisyDisc",
+    "center": [128, 128],
+    "innerRadius": 80,
+    "outerRadius": 88,
+    "opacity": 0.9,
+    "amplitude": 0.08,
+    "seed": 11
+  },
+  "foreground": {
+    "type": "solid",
+    "color": [0.4, 0.4, 0.8]
+  }
+}
