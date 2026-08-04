@@ -1,0 +1,3 @@
+# Ignore generated benchmark reports.
+*
+!.gitignore

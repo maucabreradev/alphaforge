@@ -1,0 +1,8 @@
+# Generated example outputs and local test assets
+*.png
+*.jpg
+*.jpeg
+*.webp
+!README.md
+!index.mjs
+!package.json

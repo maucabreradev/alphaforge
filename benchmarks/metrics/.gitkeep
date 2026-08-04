@@ -1,0 +1,7 @@
+# Placeholder for future benchmark metric definitions.
+#
+# Milestone 8.9 will add metric implementations here:
+# - edge-preservation.mjs
+# - halo-reduction.mjs
+# - alpha-accuracy.mjs
+# - background-estimation-error.mjs

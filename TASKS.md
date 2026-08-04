@@ -197,18 +197,45 @@
 
 ---
 
+## Milestone 8.8 — Examples & Validation Infrastructure
+
+- [x] Refactor `examples/` into user-focused public API examples
+- [x] Create `scripts/` for internal utilities and synthetic asset generation
+- [x] Create `validation/` for manual QA workflows and real AI-generated asset scenarios
+- [x] Create `benchmarks/` directory structure for future quantitative evaluation
+- [x] Migrate `examples/reconstruct-pipeline/` harness into the correct locations
+- [x] Update `ARCHITECTURE.md`, `README.md`, and validation documentation
+- [x] Keep the public API frozen and do not modify `src/` algorithms
+
+---
+
+## Milestone 8.9 — Quality Benchmark Framework
+
+- [ ] Edge preservation metrics
+- [ ] Halo reduction metrics
+- [ ] Alpha accuracy metrics
+- [ ] Background estimation error metrics
+- [ ] Comparison dashboards and reports
+- [ ] Golden image regression suites
+- [ ] Reusable benchmark definitions for the CLI
+
+---
+
 ## Milestone 9 — CLI
 
 - [ ] Command line interface
+- [ ] Reuse public API examples and validation scenarios
+- [ ] Reuse benchmark definitions for CLI quality reports
+- [ ] No direct dependency on internal scripts
 
 ---
 
 ## Milestone 10 — Documentation
 
 - [ ] User documentation
-- [ ] API documentation
-- [ ] Examples
-- [ ] Benchmarks
+- [ ] API documentation (already covered by `API.md`; review for CLI context)
+- [ ] Examples review after CLI integration
+- [ ] Benchmarks review after 8.9
 
 ---
 

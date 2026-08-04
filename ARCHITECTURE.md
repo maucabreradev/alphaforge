@@ -123,15 +123,15 @@ alphaforge/
 
 src/
 
-    api/
+    api/          # Public API boundary (current: src/index.ts)
 
-    cli/
+    cli/          # Future command-line interface (Milestone 9)
 
-    refinement/
+    refinement/   # Optional deterministic analysis above the frozen core
 
     pipeline/
 
-    validation/
+    validation/   # Input validation
 
     reconstruction/
 
@@ -143,19 +143,23 @@ src/
 
     export/
 
-    debug/
+    debug/        # Future diagnostic utilities
 
     io/
 
     utils/
 
-tests/
+tests/            # Automated unit, integration, and property-based tests
 
-docs/
+docs/             # Specifications and architecture documentation
 
-examples/
+examples/         # User-facing public API examples
 
-benchmarks/
+scripts/          # Internal developer utilities and fixture generators
+
+validation/       # Manual QA workflows and real AI-generated asset scenarios
+
+benchmarks/       # Quantitative quality benchmarks
 
 .github/
 ```
@@ -359,6 +363,42 @@ Supported formats:
 - WebP (future)
 
 IO should never perform mathematical processing.
+
+---
+
+# Top-Level Project Directories
+
+The following directories live at the repository root and are not part of the source tree. They are organized by audience and purpose.
+
+## `tests/`
+
+Automated verification. Contains unit tests, integration tests, regression tests, and property-based tests. Tests are deterministic and run in CI. They do not require human judgment.
+
+## `examples/`
+
+User-facing examples. Each example demonstrates one public API concept with a small, runnable script. Examples use only the public API. They are not internal tooling, not validation harnesses, and not benchmarks.
+
+## `scripts/`
+
+Internal developer utilities. Contains tooling that contributors and maintainers use to generate synthetic fixtures, prepare manual validation assets, or automate repository tasks. Scripts are not shipped to npm and are not part of the public API.
+
+## `validation/`
+
+Manual QA workflows and real-world asset scenarios. Contains human-in-the-loop workflows that evaluate AlphaForge on real AI-generated images. Outputs are gitignored. Validation is distinct from automated tests because it requires visual inspection and subjective judgment.
+
+## `benchmarks/`
+
+Quantitative quality evaluation. Contains benchmark fixtures, metric definitions, and generated reports. Benchmarks are deterministic and reproducible. They measure quality properties such as edge preservation, halo reduction, alpha accuracy, and background estimation error.
+
+## Separation of concerns
+
+- `examples/` are for users.
+- `scripts/` are for contributors.
+- `validation/` are for human QA.
+- `benchmarks/` are for quantitative evaluation.
+- `tests/` are for automated pass/fail verification.
+
+This separation prevents the CLI from depending on temporary scripts, keeps user documentation clean, and ensures that quality evaluation can evolve independently.
 
 ---
 

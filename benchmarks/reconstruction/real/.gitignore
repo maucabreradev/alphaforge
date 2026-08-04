@@ -1,0 +1,6 @@
+# Ignore real AI-generated assets used for benchmarks.
+# Real assets are not committed because they may be proprietary or copyrighted.
+*
+!.gitignore
+!.gitkeep
+!README.md

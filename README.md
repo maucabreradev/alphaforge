@@ -76,6 +76,36 @@ console.log(crop); // { x, y, width, height }
 
 Only the symbols exported from the package root are public. Internal modules are not covered by the stability contract.
 
+## Examples
+
+The `examples/` directory contains small, runnable examples that demonstrate how to use the public API. Each example focuses on one concept.
+
+| Example                          | Concept                                        |
+| -------------------------------- | ---------------------------------------------- |
+| `basic-reconstruction/`          | Minimal two-observation pipeline               |
+| `known-background-workflow/`     | Explicit background declaration and validation |
+| `automatic-background-analysis/` | Estimate background colors from image borders  |
+| `two-pass-alpha-mask-workflow/`  | Refine background analysis with an alpha mask  |
+| `cleanup-pipeline/`              | Configure alpha cleanup                        |
+| `color-decontamination/`         | Remove background spill from edges             |
+| `transparent-border-trimming/`   | Crop transparent margins                       |
+| `full-production-workflow/`      | Combine analysis, cleanup, trim, and export    |
+
+Build the project and run an example:
+
+```bash
+pnpm build
+cd examples/basic-reconstruction
+node index.mjs
+```
+
+## Validation and Benchmarks
+
+- `validation/` contains manual QA workflows and real AI-generated asset scenarios for human inspection.
+- `benchmarks/` will contain quantitative quality benchmarks in a future milestone.
+
+See `validation/README.md` and `benchmarks/README.md` for details.
+
 ## Project Documentation
 
 For a full overview of the project, architecture, public API, accepted decisions, and formal specifications, see `PROJECT.md`. It is the source of truth for the documentation map.
@@ -137,9 +167,10 @@ Future improvements, including CLI support and edge-aware refinement, will be im
 
 ## Limitations
 
-- **No CLI yet.** The current release is a TypeScript library only.
+- **No CLI yet.** The current release is a TypeScript library only. A CLI is planned for Milestone 9.
 - **Optional background analysis.** `analyzeBackground()` can estimate background colors from image borders, but the caller must check `isReliable` and decide whether to use the estimate.
-- **Refinement features are not part of the core.** Edge refinement, halo reduction, and color decontamination are planned for future milestones.
+- **Optional refinement features.** Cleanup, color decontamination, and transparent border trimming are implemented as optional, composable layers outside the frozen core. Edge refinement and advanced benchmarks are planned for future milestones.
+- **Manual validation is required for real assets.** Automated tests verify correctness on synthetic inputs; real AI-generated images should be evaluated through the workflows in `validation/`.
 
 ## Maintainer
 

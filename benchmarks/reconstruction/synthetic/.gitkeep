@@ -1,0 +1,6 @@
+# Placeholder for synthetic reconstruction benchmark fixtures.
+#
+# Synthetic fixtures are generated deterministically by
+# scripts/generate-synthetic-assets.mjs. They are gitignored by default to keep
+# the repository small, but they may be committed if the project later decides
+# that reproducible golden fixtures should be versioned.

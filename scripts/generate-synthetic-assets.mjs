@@ -2,10 +2,10 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { linearToSrgb, loadImage, srgbToLinear } from "../../dist/index.js";
+import { linearToSrgb, loadImage, srgbToLinear } from "../dist/index.js";
 
 /**
- * Synthetic test asset generator for the AlphaForge reconstruction pipeline.
+ * Synthetic test asset generator for AlphaForge.
  *
  * Creates a controlled RGBA reference image and two observations of the same
  * foreground over white and black backgrounds. The foreground is composited in
@@ -19,11 +19,15 @@ import { linearToSrgb, loadImage, srgbToLinear } from "../../dist/index.js";
  *
  * Usage:
  *   pnpm build
- *   node examples/reconstruct-pipeline/generate-synthetic.mjs
+ *   node scripts/generate-synthetic-assets.mjs [output-directory]
+ *
+ * Default output directory: validation/outputs/synthetic/
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const OUTPUT_DIR = __dirname;
+const DEFAULT_OUTPUT_DIR = join(__dirname, "..", "validation", "outputs", "synthetic");
+const OUTPUT_DIR = process.argv[2] ? process.argv[2] : DEFAULT_OUTPUT_DIR;
+
 const WIDTH = 512;
 const HEIGHT = 512;
 
@@ -178,7 +182,7 @@ async function writePng(imageData, filename) {
 async function main() {
   await mkdir(OUTPUT_DIR, { recursive: true });
 
-  console.log(`Generating ${WIDTH}x${HEIGHT} synthetic test assets...`);
+  console.log(`Generating ${WIDTH}x${HEIGHT} synthetic test assets in ${OUTPUT_DIR}...`);
 
   const referencePath = await writePng(
     {

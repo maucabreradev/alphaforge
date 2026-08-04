@@ -14,21 +14,24 @@ import {
 } from "../../dist/index.js";
 
 /**
- * Experimental validation runner for the AlphaForge reconstruction pipeline.
+ * Manual QA workflow for the AlphaForge reconstruction pipeline.
  *
  * Reads two observations of the same foreground over known backgrounds, runs the
- * full reconstruction, cleanup, and PNG export pipeline, and reports the result.
+ * full reconstruction, optional cleanup, and PNG export, and reports the result.
  * Optionally compares the reconstructed alpha against a reference image and
  * writes debug artifacts.
  *
+ * This is a contributor-facing validation workflow, not a production CLI.
+ *
  * Usage:
  *   pnpm build
- *   node examples/reconstruct-pipeline/reconstruct.mjs \
+ *   node validation/workflows/reconstruct-with-metrics.mjs \
  *     observation-white.png observation-black.png output.png \
  *     --reference original-reference.png --debug
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_OUTPUT_DIR = join(__dirname, "..", "..", "validation", "outputs");
 const DEFAULT_WHITE = [255, 255, 255];
 const DEFAULT_BLACK = [0, 0, 0];
 
@@ -270,7 +273,9 @@ async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));
 
   if (positional.length !== 3) {
-    console.error("Usage: node reconstruct.mjs <observationA> <observationB> <output> [options]");
+    console.error(
+      "Usage: node reconstruct-with-metrics.mjs <observationA> <observationB> <output> [options]",
+    );
     console.error("");
     console.error("Options:");
     console.error(

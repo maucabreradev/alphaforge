@@ -1,0 +1,7 @@
+# Ignore generated synthetic benchmark fixtures.
+# These are generated deterministically by scripts/generate-synthetic-assets.mjs
+# and do not need to be committed.
+*
+!.gitignore
+!.gitkeep
+!README.md
