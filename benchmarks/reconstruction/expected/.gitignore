@@ -1,0 +1,5 @@
+# Ignore generated expected benchmark outputs.
+# Expected images are generated deterministically and should not be committed.
+*
+!.gitignore
+!.gitkeep

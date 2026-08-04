@@ -1,0 +1,100 @@
+{
+  "id": "alphaforge-synthetic-benchmark-suite",
+  "name": "AlphaForge Synthetic Benchmark Suite",
+  "version": "1.0.0",
+  "description": "Deterministic synthetic benchmarks with known ground truth for quantitative regression testing.",
+  "cases": [
+    {
+      "id": "simple-disc",
+      "category": "synthetic",
+      "difficulty": "easy",
+      "enabled": true,
+      "description": "A simple circle on flat white and black backgrounds.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/simple-disc-white.png",
+        "observationB": "../reconstruction/synthetic/simple-disc-black.png",
+        "backgroundA": [1.0, 1.0, 1.0],
+        "backgroundB": [0.0, 0.0, 0.0]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/simple-disc-alpha.png",
+        "foreground": "../reconstruction/expected/simple-disc-foreground.png"
+      },
+      "pipeline": {
+        "cleanup": {
+          "threshold": {
+            "alphaLow": 0.0,
+            "alphaHigh": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "thin-edges",
+      "category": "synthetic",
+      "difficulty": "medium",
+      "enabled": true,
+      "description": "Thin structures to test edge preservation during reconstruction and cleanup.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/thin-edges-white.png",
+        "observationB": "../reconstruction/synthetic/thin-edges-black.png",
+        "backgroundA": [1.0, 1.0, 1.0],
+        "backgroundB": [0.0, 0.0, 0.0]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/thin-edges-alpha.png",
+        "foreground": "../reconstruction/expected/thin-edges-foreground.png"
+      },
+      "pipeline": {
+        "cleanup": {
+          "threshold": {
+            "alphaLow": 0.0,
+            "alphaHigh": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "semi-transparent-glow",
+      "category": "synthetic",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "Soft semi-transparent glow to test halo reduction.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/glow-white.png",
+        "observationB": "../reconstruction/synthetic/glow-black.png",
+        "backgroundA": [1.0, 1.0, 1.0],
+        "backgroundB": [0.0, 0.0, 0.0]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/glow-alpha.png",
+        "foreground": "../reconstruction/expected/glow-foreground.png"
+      },
+      "pipeline": {
+        "cleanup": {
+          "threshold": {
+            "alphaLow": 0.0,
+            "alphaHigh": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "disabled-example",
+      "category": "synthetic",
+      "difficulty": "easy",
+      "enabled": false,
+      "description": "A placeholder case demonstrating the enabled flag. It is skipped by the runner.",
+      "inputs": {
+        "observationA": "../reconstruction/synthetic/disabled-white.png",
+        "observationB": "../reconstruction/synthetic/disabled-black.png",
+        "backgroundA": [1.0, 1.0, 1.0],
+        "backgroundB": [0.0, 0.0, 0.0]
+      },
+      "expected": {
+        "alpha": "../reconstruction/expected/disabled-alpha.png",
+        "foreground": "../reconstruction/expected/disabled-foreground.png"
+      }
+    }
+  ]
+}

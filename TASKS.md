@@ -211,12 +211,28 @@
 
 ## Milestone 8.9 — Quality Benchmark Framework
 
+### Phase 1 — Dataset architecture and benchmark schema
+
+- [x] Define benchmark dataset structure and ground-truth format
+- [x] Benchmark metric contract
+- [x] Benchmark runner skeleton
+- [x] Dataset schema and runner skeleton tests
+- [x] ADR-018, `docs/benchmarks.md`, and `benchmarks/README.md` updates
+
+### Phase 2 — Metric implementations
+
 - [ ] Edge preservation metrics
 - [ ] Halo reduction metrics
 - [ ] Alpha accuracy metrics
 - [ ] Background estimation error metrics
-- [ ] Comparison dashboards and reports
-- [ ] Golden image regression suites
+- [ ] Unit tests for each metric
+
+### Phase 3 — Fixtures, reports, and regression
+
+- [ ] Synthetic golden fixture generator
+- [ ] Deterministic fixture generation tests
+- [ ] Report generation
+- [ ] Golden score regression suites
 - [ ] Reusable benchmark definitions for the CLI
 
 ---

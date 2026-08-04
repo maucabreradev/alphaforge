@@ -79,15 +79,20 @@ Inspect the output and debug artifacts in a viewer that supports transparency.
 
 ## Benchmarks
 
-Quantitative benchmarks are planned for Milestone 8.9. They will consume the
-scenarios and fixtures defined in `validation/` and produce metrics such as:
+Quantitative benchmarks are implemented in `benchmarks/`. The benchmark framework
+uses JSON manifests to define suites. The real-asset suite in
+`benchmarks/datasets/real.json` references scenarios in `validation/scenarios/`,
+allowing the same real assets to be used for both manual validation and
+qualitative benchmarking.
+
+Benchmarks produce metrics such as:
 
 - Edge preservation
 - Halo reduction
 - Alpha accuracy
 - Background estimation error
 
-See `benchmarks/README.md` and `docs/benchmarks.md` for the planned structure.
+See `benchmarks/README.md` and `docs/benchmarks.md` for the full specification.
 
 ## Relationship to the CLI
 

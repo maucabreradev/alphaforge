@@ -27,6 +27,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-015 | Refinement Layer Architecture                                        | Accepted |
 | ADR-016 | Refinement Quality Enhancement — Phase 8.7.4                         | Accepted |
 | ADR-017 | Deterministic Transparent Border Cropping                            | Accepted |
+| ADR-018 | Benchmark Framework Architecture                                     | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -736,3 +737,55 @@ alphaThreshold })` that returns the cropped alpha, cropped foreground, and
   for a geometry-changing optional feature. The pure alpha-channel scan aligns
   with AlphaForge's determinism, precision, and explicit-error principles, and
   the `alphaThreshold` semantics are simple to document and test.
+
+## ADR-018: Benchmark Framework Architecture
+
+- **Status:** Accepted
+- **Context:** Milestone 8.9 requires a quantitative benchmark framework to
+  measure reconstruction and refinement quality. The public API and the
+  reconstruction core are frozen. The benchmark framework must not destabilize
+  either, and it must be reusable by the future CLI without introducing tight
+  coupling to manual validation workflows or internal scripts.
+- **Decision:**
+  - Benchmarks live as a top-level evaluation layer in `benchmarks/`, not inside
+    `src/`.
+  - Benchmark definitions are JSON manifests stored in `benchmarks/datasets/`.
+  - Benchmark metrics are implemented as `.mjs` modules in `benchmarks/metrics/`
+    and share a deterministic contract defined in `benchmarks/metrics/types.mjs`.
+  - The benchmark runner is implemented in `benchmarks/runners/run.mjs` and
+    consumes only the public API and the manifest files.
+  - The framework does not add new public API exports or modify the frozen core.
+  - The future CLI will delegate to the benchmark runner rather than re-implement
+    benchmarks.
+  - Synthetic fixtures are generated deterministically and their outputs are
+    gitignored. Real AI-generated assets are also gitignored.
+- **Rejected Alternatives:**
+  - **Embedding benchmarks inside `src/`:** Rejected because it would blur the
+    boundary between the library and evaluation tooling, and would force the
+    benchmarks to be built as part of the public package.
+  - **Exposing benchmarks as a public API module:** Rejected because the benchmark
+    framework is an internal evaluation tool, not a user-facing production
+    feature. Adding public API surface for it would require stability guarantees
+    that are not justified at this stage.
+  - **Reusing `validation/workflows/` as a library:** Rejected because validation
+    workflows are designed for manual, human-in-the-loop QA. Coupling them to
+    automated benchmarks would make both harder to evolve independently.
+  - **Using YAML or TOML for manifests:** Rejected because JSON is natively
+    supported by Node.js, requires no new dependencies, and is sufficient for the
+    manifest structure.
+- **Consequences:**
+  **Positive:**
+  - The frozen core and public API remain untouched.
+  - Benchmarks can be developed, tested, and run independently from the library.
+  - The future CLI can delegate to the runner without importing benchmark
+    internals.
+  - Manifests are version-controlled, diff-friendly, and deterministic.
+    **Negative:**
+  - Benchmark code is not type-checked by the main `tsconfig.json`.
+  - The runner must be implemented as plain JavaScript modules so it can run
+    without a build step.
+  - Real asset suites require users to populate assets locally before running.
+- **Rationale:** A top-level, manifest-driven benchmark framework keeps the
+  frozen core and public API stable while providing a clear, deterministic, and
+  CLI-friendly evaluation layer. JSON manifests and `.mjs` metric modules avoid
+  new dependencies and keep the system simple.

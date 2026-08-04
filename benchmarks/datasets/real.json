@@ -1,0 +1,53 @@
+{
+  "id": "alphaforge-real-benchmark-suite",
+  "name": "AlphaForge Real Asset Benchmark Suite",
+  "version": "1.0.0",
+  "description": "Qualitative benchmarks for real AI-generated assets. Assets are not committed; they are placed in validation/scenarios/.",
+  "cases": [
+    {
+      "id": "character-001",
+      "category": "character-assets",
+      "difficulty": "medium",
+      "enabled": true,
+      "description": "Character asset with hair and clothing edges.",
+      "inputs": {
+        "observationA": "../validation/scenarios/character-assets/observation-white.png",
+        "observationB": "../validation/scenarios/character-assets/observation-black.png",
+        "backgroundA": [1.0, 1.0, 1.0],
+        "backgroundB": [0.0, 0.0, 0.0]
+      },
+      "expected": null,
+      "qualitative": true
+    },
+    {
+      "id": "glow-001",
+      "category": "glow-effects",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "Semi-transparent glow or bloom effect.",
+      "inputs": {
+        "observationA": "../validation/scenarios/glow-effects/observation-white.png",
+        "observationB": "../validation/scenarios/glow-effects/observation-black.png",
+        "backgroundA": [1.0, 1.0, 1.0],
+        "backgroundB": [0.0, 0.0, 0.0]
+      },
+      "expected": null,
+      "qualitative": true
+    },
+    {
+      "id": "difficult-background-001",
+      "category": "difficult-backgrounds",
+      "difficulty": "hard",
+      "enabled": true,
+      "description": "Non-uniform or textured background.",
+      "inputs": {
+        "observationA": "../validation/scenarios/difficult-backgrounds/observation-white.png",
+        "observationB": "../validation/scenarios/difficult-backgrounds/observation-black.png",
+        "backgroundA": [1.0, 1.0, 1.0],
+        "backgroundB": [0.0, 0.0, 0.0]
+      },
+      "expected": null,
+      "qualitative": true
+    }
+  ]
+}
