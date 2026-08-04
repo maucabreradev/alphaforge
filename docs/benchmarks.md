@@ -2,9 +2,10 @@
 
 ## AlphaForge Quality Benchmark Framework
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 
-**Status:** Phase 1 — Dataset architecture and benchmark schema.
+**Status:** Phase 2 — Metric implementations. Phase 1 (dataset architecture
+and benchmark schema) is complete.
 
 ---
 
@@ -64,6 +65,7 @@ The benchmark framework MUST NOT:
 benchmarks/
   datasets/          # JSON benchmark suite manifests
   metrics/           # Metric contract and metric implementations
+    helpers/         # Pure deterministic metric helper modules
   runners/           # Benchmark runner
   reconstruction/    # Generated fixtures
     synthetic/       # Deterministic synthetic fixtures
@@ -160,6 +162,77 @@ Metric functions MUST:
 - Return `applicable: false` when required ground truth is missing.
 - Provide raw diagnostic values for debugging.
 
+### 6.1 Normalization policy
+
+**(Normative)**
+
+Every metric score is computed as:
+
+```
+score = 1 - clamp(meanError / maxError, 0, 1)
+```
+
+where `maxError` is the exact mathematical bound of the error domain. The
+benchmark framework uses only two bounds:
+
+- **Alpha error bound = 1.** Alpha channels hold values in `[0, 1]`, so the
+  absolute error between two alpha values is bounded by 1.
+- **Linear RGB distance bound = √3.** Linear RGB channels hold values in
+  `[0, 1]`, so the Euclidean distance between two colors is bounded by the
+  diagonal of the unit color cube, `√3`. Distances are divided by `√3`
+  before scoring.
+
+Scores therefore range over `[0, 1]`: 1 is perfect, 0 is the worst possible
+result. Arbitrary scaling factors, calibration constants, and tuned
+thresholds are forbidden; normalization uses only the mathematical bounds of
+the underlying value domains.
+
+### 6.2 Applicability
+
+**(Normative)**
+
+A metric reports `applicable: false` when it cannot be computed for a case:
+
+- the required ground truth is missing (for example, qualitative real assets
+  have no `expected` data);
+- the required region is empty (for example, an expected alpha with no edge
+  pixels or no semi-transparent edge pixels);
+- the required context is not yet provided by the runner (for example,
+  estimated background colors in Phase 2).
+
+When `applicable` is false, the score is always 0 and `raw` is an empty
+object. Consumers MUST check `applicable` before interpreting a score.
+
+Metrics MUST throw explicit typed errors for malformed inputs (for example,
+missing required context fields or mismatched dimensions). A malformed
+present input is a defect, not an inapplicable case.
+
+### 6.3 Metric implementations
+
+**(Normative)**
+
+The following metrics are implemented in Phase 2:
+
+| Metric                        | Module                                               | Score                                                                                    | Requires                                           |
+| ----------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `alpha-accuracy`              | `benchmarks/metrics/alpha-accuracy.mjs`              | `1 - MAE(actualAlpha, expectedAlpha)`                                                    | `expectedAlpha`                                    |
+| `edge-preservation`           | `benchmarks/metrics/edge-preservation.mjs`           | `1 - MAE` over the ground-truth edge pixels                                              | `expectedAlpha` and edge pixels                    |
+| `halo-reduction`              | `benchmarks/metrics/halo-reduction.mjs`              | `1 - mean` normalized linear RGB distance over ground-truth semi-transparent edge pixels | `expectedAlpha`, `expectedForeground`, halo pixels |
+| `background-estimation-error` | `benchmarks/metrics/background-estimation-error.mjs` | Not applicable until Phase 3 supplies estimated background colors                        | Runner-provided estimated backgrounds              |
+
+Edge and halo regions MUST always be defined by the ground-truth expected
+alpha, never by the reconstructed alpha.
+
+Helper modules live in `benchmarks/metrics/helpers/`. They are pure,
+deterministic, immutable, and independent, and provide:
+
+- `validate-inputs.mjs` — explicit shape and range validation.
+- `stats.mjs` — sum, mean, and max.
+- `alpha-errors.mjs` — per-pixel alpha error computation.
+- `edge-pixels.mjs` — 4-connected edge detection.
+- `color-distance.mjs` — Euclidean linear RGB distances.
+- `normalize.mjs` — score normalization from bounded errors.
+
 ---
 
 ## 7. Synthetic vs real benchmarks
@@ -197,7 +270,7 @@ The runner MUST NOT:
 
 - Import from `src/` or `validation/workflows/`.
 - Modify the public API.
-- Execute metrics in Phase 1.
+- Execute metrics (runner metric integration is scheduled for Phase 3).
 
 ---
 
@@ -227,6 +300,11 @@ reports, while manual validation workflows focus on human inspection.
 - `benchmarks/datasets/synthetic.json`
 - `benchmarks/datasets/real.json`
 - `benchmarks/metrics/types.mjs`
+- `benchmarks/metrics/alpha-accuracy.mjs`
+- `benchmarks/metrics/edge-preservation.mjs`
+- `benchmarks/metrics/halo-reduction.mjs`
+- `benchmarks/metrics/background-estimation-error.mjs`
+- `benchmarks/metrics/helpers/`
 - `benchmarks/runners/run.mjs`
 - `docs/validation-strategy.md`
 - `ADR-018` in `ADR.md`

@@ -221,11 +221,13 @@
 
 ### Phase 2 — Metric implementations
 
-- [ ] Edge preservation metrics
-- [ ] Halo reduction metrics
-- [ ] Alpha accuracy metrics
-- [ ] Background estimation error metrics
-- [ ] Unit tests for each metric
+- [x] Edge preservation metrics
+- [x] Halo reduction metrics
+- [x] Alpha accuracy metrics
+- [x] Background estimation error metrics
+- [x] Unit tests for each metric
+- [x] Metric helper modules (validation, statistics, edge detection, color distance, normalization)
+- [x] Normalization policy documented in `docs/benchmarks.md`
 
 ### Phase 3 — Fixtures, reports, and regression
 

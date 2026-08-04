@@ -4,7 +4,8 @@ This directory contains quantitative quality benchmarks for AlphaForge.
 
 ## Status
 
-**Phase 1 — Dataset architecture and benchmark schema** is complete.
+**Phase 2 — Metric implementations** is complete. Phase 3 (fixtures, reports,
+and regression) is pending.
 
 The benchmark framework lives in `benchmarks/` as a deterministic, top-level evaluation layer. It does not depend on the frozen core, internal `src/` modules, or the manual validation workflows.
 
@@ -17,11 +18,18 @@ benchmarks/
     synthetic.json      # Synthetic benchmark suite manifest
     real.json           # Real asset benchmark suite manifest
   metrics/
-    types.mjs           # Shared benchmark metric contract
-    edge-preservation.mjs        # (future)
-    halo-reduction.mjs           # (future)
-    alpha-accuracy.mjs           # (future)
-    background-estimation-error.mjs  # (future)
+    types.mjs               # Shared benchmark metric contract
+    alpha-accuracy.mjs      # Alpha accuracy metric
+    edge-preservation.mjs   # Edge preservation metric
+    halo-reduction.mjs      # Halo reduction metric
+    background-estimation-error.mjs  # Background estimation error metric
+    helpers/
+      validate-inputs.mjs  # Input shape and range validation
+      stats.mjs            # Sum, mean, and max
+      alpha-errors.mjs     # Per-pixel alpha error computation
+      edge-pixels.mjs      # 4-connected edge detection
+      color-distance.mjs   # Linear RGB distance helpers
+      normalize.mjs        # Score normalization from bounded errors
   runners/
     run.mjs             # Benchmark runner skeleton
   reconstruction/
@@ -67,20 +75,43 @@ The benchmark metric contract lives in `benchmarks/metrics/types.mjs`. Every met
 - `applicable`: whether the metric could be computed for the case.
 - `raw`: raw diagnostic values for inspection.
 
-Concrete metrics will be implemented in future phases.
+### Implemented metrics
 
-## Planned metrics
+- **Alpha accuracy** (`alpha-accuracy.mjs`) — `1 - MAE(actualAlpha, expectedAlpha)`.
+- **Edge preservation** (`edge-preservation.mjs`) — `1 - MAE` over the ground-truth edge pixels.
+- **Halo reduction** (`halo-reduction.mjs`) — `1 - mean` normalized linear RGB distance between actual and expected foreground over the ground-truth semi-transparent edge pixels.
+- **Background estimation error** (`background-estimation-error.mjs`) — not applicable until the Phase 3 runner supplies estimated background colors.
 
-- **Edge preservation** — measure how well fine details are retained.
-- **Halo reduction** — measure background color spill near foreground edges.
-- **Alpha accuracy** — compare reconstructed alpha against a known reference.
-- **Background estimation error** — measure how close `analyzeBackground()` is to the true background.
+Edge and halo regions are always defined by the ground-truth expected alpha, never by the reconstructed alpha.
+
+### Normalization policy
+
+Every score is `1 - clamp(meanError / maxError, 0, 1)`, where `maxError` is
+the exact mathematical bound of the error domain:
+
+- alpha errors are bounded by `1` because alpha values live in `[0, 1]`;
+- linear RGB Euclidean distances are bounded by `sqrt(3)`, the unit color
+  cube diagonal, and are normalized by it before scoring.
+
+No arbitrary scaling factors or calibration constants are used. When
+`applicable` is `false`, the score is always `0` and `raw` is empty; consumers
+must check `applicable` before interpreting a score.
+
+Metrics throw explicit typed errors for malformed inputs. Malformed present
+inputs are defects, not inapplicable cases.
+
+### Helpers
+
+Metrics share small pure helper modules under `metrics/helpers/` for input
+validation, statistics, per-pixel alpha errors, edge detection, color
+distance, and score normalization. They are deterministic, immutable, and
+independent.
 
 ## Relationship to other directories
 
 - `validation/` — provides scenarios and real assets for qualitative benchmarks.
-- `scripts/` — will generate synthetic benchmark fixtures.
-- `tests/` — contains automated pass/fail tests for the benchmark framework.
+- `scripts/` — will generate synthetic benchmark fixtures in Phase 3.
+- `tests/` — contains automated pass/fail tests for the benchmark framework, including metric unit tests under `tests/benchmarks/`.
 - `benchmarks/` — produces quantitative quality scores and comparison reports.
 
 ## Notes
@@ -88,4 +119,4 @@ Concrete metrics will be implemented in future phases.
 - `benchmarks/reconstruction/synthetic/`, `benchmarks/reconstruction/real/`, and `benchmarks/reconstruction/expected/` are gitignored.
 - Real AI-generated assets should not be committed.
 - Reports are generated on demand and should not be committed.
-- Dataset manifests, metric contracts, and the runner skeleton are committed.
+- Dataset manifests, metric contracts, metric helpers, metric implementations, and the runner skeleton are committed.

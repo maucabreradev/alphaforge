@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, readdir, readFile } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,6 +70,15 @@ describe("generate-synthetic-assets.mjs", () => {
   let outputDir: string;
 
   beforeAll(async () => {
+    const distEntry = join(REPO_ROOT, "dist", "index.js");
+    try {
+      await access(distEntry);
+    } catch {
+      throw new Error(
+        "Compiled public API entry not found. Run 'pnpm build' before running infrastructure tests.",
+      );
+    }
+
     outputDir = await mkdtemp(join(tmpdir(), "alphaforge-synthetic-"));
     await execFileAsync("node", ["scripts/generate-synthetic-assets.mjs", outputDir], {
       cwd: REPO_ROOT,

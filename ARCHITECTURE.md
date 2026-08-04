@@ -390,6 +390,8 @@ Manual QA workflows and real-world asset scenarios. Contains human-in-the-loop w
 
 Quantitative quality evaluation. Contains benchmark fixtures, metric definitions, and generated reports. Benchmarks are deterministic and reproducible. They measure quality properties such as edge preservation, halo reduction, alpha accuracy, and background estimation error.
 
+Metrics are implemented as pure deterministic functions in `benchmarks/metrics/` over a shared contract. Small helper modules under `benchmarks/metrics/helpers/` provide input validation, statistics, edge detection, color distance, and score normalization. Scores are normalized using only the mathematical bounds of the value domains (alpha errors by 1, linear RGB distances by √3).
+
 The benchmark framework is implemented as a top-level evaluation layer. It consumes only the public API and uses JSON manifests to define benchmark suites. The future CLI delegates to the benchmark runner rather than re-implementing metrics.
 
 ## Separation of concerns
