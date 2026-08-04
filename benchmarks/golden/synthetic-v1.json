@@ -1,0 +1,244 @@
+{
+  "version": "1.0.0",
+  "suite": "alphaforge-synthetic-benchmark-suite",
+  "cases": [
+    {
+      "id": "color-spill-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9948,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9338,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.7408,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "colored-bg-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9998,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9955,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9672,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "feathered-disc-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9995,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9985,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9574,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "jagged-silhouette-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 1,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9992,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9736,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "linear-gradient-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9987,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9986,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9323,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "low-opacity-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9994,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9985,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.8942,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "near-black-bg-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9998,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9989,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9757,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "noise-detail-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9988,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9987,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9605,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "polygon-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9999,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9987,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9686,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "rectangle-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 1,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9989,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9977,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "semi-transparent-glow",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9991,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9985,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9565,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "simple-disc",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9999,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9988,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9807,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "thin-edges",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 0.9999,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9991,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9715,
+          "tolerance": 0.01
+        }
+      }
+    },
+    {
+      "id": "thin-ring-001",
+      "metrics": {
+        "alpha-accuracy": {
+          "score": 1,
+          "tolerance": 0.005
+        },
+        "edge-preservation": {
+          "score": 0.9996,
+          "tolerance": 0.01
+        },
+        "halo-reduction": {
+          "score": 0.9765,
+          "tolerance": 0.01
+        }
+      }
+    }
+  ]
+}

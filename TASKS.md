@@ -255,17 +255,17 @@
 
 ##### Golden Regression
 
-- [ ] Define golden score format
-- [ ] Create ADR-021 — Golden Regression and Benchmark Stability Architecture
-- [ ] Create synthetic-v1 golden baseline
-- [ ] Implement metric comparison engine
-- [ ] Define degradation thresholds
-- [ ] Add regression tests
+- [x] Define golden score format
+- [x] Create ADR-021 — Golden Regression and Benchmark Stability Architecture
+- [x] Create synthetic-v1 golden baseline
+- [x] Implement metric comparison engine
+- [x] Define degradation thresholds
+- [x] Add regression tests
 
 ##### CI Integration
 
-- [ ] Add benchmark CI command
-- [ ] Fail CI on unacceptable regression
+- [x] Add reproducible benchmark command (`benchmark:test`, exits 1 on FAIL regressions)
+- [ ] Run benchmarks in the GitHub Actions workflow and fail CI on unacceptable regression
 - [ ] Preserve benchmark reports as CI artifacts
 
 ##### Performance Baseline

@@ -2,22 +2,23 @@
 
 ## AlphaForge Quality Benchmark Framework
 
-**Version:** 1.3.0
+**Version:** 1.4.0
 
-**Status:** Phase 3.2 — Benchmark execution pipeline. Phase 1 (dataset
+**Status:** Phase 3.3 — Benchmark Stability Layer. Phase 1 (dataset
 architecture and benchmark schema), Phase 2 (metric implementations), Phase
-3.1 (synthetic fixture definitions and generators), and Phase 3.2 (runner
-execution and deterministic reports) are complete. Phase 3.3 — Benchmark
-Stability Layer (golden scores, regression thresholds, a CI benchmark command,
-and future performance baselines) is pending.
+3.1 (synthetic fixture definitions and generators), Phase 3.2 (runner
+execution and deterministic reports), and Phase 3.3 (golden regression,
+synthetic-v1 baseline, regression comparator, and the `benchmark:test`
+command) are complete. GitHub Actions workflow execution and benchmark report
+artifact upload, plus performance baselines, remain pending.
 
 ---
 
 ## 1. Abstract
 
 This document specifies the AlphaForge quality benchmark framework. It defines
-the structure, dataset schema, metric contract, and runner architecture used to
-measure reconstruction and refinement quality.
+the structure, dataset schema, metric contract, runner architecture, and
+golden regression model used to measure reconstruction and refinement quality.
 
 Benchmarks are deterministic, reproducible, and separate from the frozen core.
 They consume only the public API and do not modify the reconstruction
@@ -51,6 +52,8 @@ The benchmark framework MUST:
 - Define metrics as pure functions with a shared contract.
 - Keep benchmark definitions independent of the CLI, manual validation workflows,
   and internal scripts.
+- Detect quality regressions by comparing metric values against golden
+  baselines under explicit tolerances.
 
 The benchmark framework MUST NOT:
 
@@ -58,6 +61,7 @@ The benchmark framework MUST NOT:
 - Modify the public API unless explicitly authorized by a later ADR.
 - Depend on machine-learning inference.
 - Produce non-deterministic output.
+- Import from `src/`, `validation/`, or `scripts/`.
 
 ---
 
@@ -85,6 +89,15 @@ benchmarks/
     synthetic/       # Deterministic synthetic fixtures
     real/            # Real AI-generated assets (gitignored)
     expected/        # Generated ground truth images (gitignored)
+  golden/            # Committed golden baselines (derived, do not edit by hand)
+    synthetic-v1.json   # Baseline for the synthetic suite
+  regression/        # Golden regression layer (pure, independent of src/)
+    types.mjs        # Golden schema, validation, and rounding policy
+    thresholds.mjs   # Default per-metric tolerances
+    extract.mjs      # Golden baseline extraction from reports
+    comparator.mjs   # Pure golden-vs-report comparison engine
+    report.mjs       # Deterministic comparison serialization and summaries
+    check.mjs        # Regression check CLI
   reports/           # Generated benchmark reports (gitignored)
 ```
 
@@ -367,6 +380,13 @@ node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json --out
 Without `--out`, the report is written to
 `benchmarks/reports/<suite-id>.json`.
 
+The end-to-end regression command chains fixture generation, execution, and
+golden comparison (see §10):
+
+```bash
+pnpm benchmark:test
+```
+
 ---
 
 ## 9. Report format
@@ -382,8 +402,8 @@ paths.
 The report is split into two blocks:
 
 - `results` — the deterministic benchmark outcome. This is the section the
-  future Benchmark Stability Layer (Phase 3.3) compares against golden
-  baselines. It contains no environment-dependent data.
+  Benchmark Stability Layer (Phase 3.3) compares against golden baselines
+  (see §10). It contains no environment-dependent data.
 - `execution` — execution metadata for inspection. Informational only; it is
   never considered when comparing golden baselines.
 
@@ -461,7 +481,199 @@ Edge and halo regions are always defined by the ground-truth expected alpha.
 
 ---
 
-## 10. Relationship to the CLI
+## 10. Golden regression
+
+**(Normative)**
+
+Golden regression protects quality: it detects when reconstruction algorithms
+degrade benchmark scores. It does NOT evaluate whether the framework works —
+the runner already measures that — and it does NOT compare generated PNG
+files, complete reports, execution metadata, timestamps, machine information,
+or runtime performance. It compares metric values against recorded baselines
+under acceptable tolerances (ADR-021).
+
+### 10.1 Golden baselines
+
+**(Normative)**
+
+A golden baseline is a committed JSON file in `benchmarks/golden/`:
+
+```json
+{
+  "version": "1.0.0",
+  "suite": "alphaforge-synthetic-benchmark-suite",
+  "cases": [
+    {
+      "id": "thin-edges",
+      "metrics": {
+        "alpha-accuracy": { "score": 0.9999, "tolerance": 0.005 },
+        "edge-preservation": { "score": 0.9991, "tolerance": 0.01 },
+        "halo-reduction": { "score": 0.9715, "tolerance": 0.01 }
+      }
+    }
+  ]
+}
+```
+
+Golden files MUST:
+
+- Contain only stable comparison data: metric scores and tolerances.
+- Never contain environment information, paths, timestamps, or execution
+  metadata.
+- Use the exact metric names emitted by the report (`alpha-accuracy`,
+  `edge-preservation`, `halo-reduction`). There is no mapping layer between
+  golden names and report names.
+- Store scores rounded to 4 decimal places (`0.9978`, never
+  `0.99783472837482`). The goal is regression detection, not floating point
+  identity.
+
+Golden files MUST be derived from real benchmark reports by the extractor
+(`benchmarks/regression/extract.mjs`), never hand-written:
+
+```bash
+node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json \
+  --out benchmarks/reports/synthetic.json
+node benchmarks/regression/extract.mjs \
+  --report benchmarks/reports/synthetic.json \
+  --out benchmarks/golden/synthetic-v1.json
+```
+
+The extractor only includes `passed` cases and `applicable: true` metrics.
+Regenerating a baseline is an explicit, reviewed action: it records the
+quality of the current implementation.
+
+### 10.2 Tolerance policy
+
+**(Normative)**
+
+Per-metric default tolerances are defined in
+`benchmarks/regression/thresholds.mjs` and are baked into the golden file at
+extraction time:
+
+| Metric              | Default tolerance |
+| ------------------- | ----------------- |
+| `alpha-accuracy`    | `0.005`           |
+| `edge-preservation` | `0.01`            |
+| `halo-reduction`    | `0.01`            |
+
+These defaults reflect the 8-bit PNG quantization noise (1/255 steps) of the
+fixture format and small platform differences in metric evaluation. They bound
+the environment noise of the measurement, not the quality target of the
+algorithms. Per-case overrides are allowed when a case requires a tighter or
+looser band.
+
+### 10.3 Comparison model
+
+**(Normative)**
+
+The comparator (`benchmarks/regression/comparator.mjs`) is a pure,
+deterministic function that compares the `results` block of a report against a
+golden baseline. It imports only Node built-ins and sibling regression modules.
+
+Every golden metric entry is classified into one of three states, where
+`baseline` is the stored score, `tolerance` the accepted degradation, and the
+WARNING band below the acceptance line has the same width as the tolerance:
+
+| State   | Condition                                                 | Example (baseline 0.990, tolerance 0.005) |
+| ------- | --------------------------------------------------------- | ----------------------------------------- |
+| PASS    | `actual >= baseline - tolerance`                          | actual 0.991                              |
+| WARNING | `baseline - 2*tolerance <= actual < baseline - tolerance` | actual 0.982                              |
+| FAIL    | `actual < baseline - 2*tolerance`                         | actual 0.960                              |
+
+Boundary values are inclusive: an actual score exactly at
+`baseline - tolerance` is PASS, and exactly at `baseline - 2*tolerance` is
+WARNING.
+
+A golden case absent from the report, and a golden metric missing from a
+present case (including a case that failed execution), are FAIL conditions:
+a case or metric that disappeared is a regression. Report cases or metrics
+without a golden entry are `unbaselined` and informational only; they never
+affect the exit status. Metrics with `applicable: false` are excluded from
+comparison.
+
+### 10.4 Comparison result
+
+**(Normative)**
+
+The comparator returns a deterministic object:
+
+```json
+{
+  "status": "failed",
+  "summary": {
+    "compared": 42,
+    "passed": 41,
+    "warnings": 0,
+    "failed": 1,
+    "missingCases": 0,
+    "missingMetrics": 0,
+    "unbaselined": 0
+  },
+  "regressions": [
+    {
+      "case": "thin-ring-001",
+      "metric": "edge-preservation",
+      "baseline": 0.9996,
+      "actual": 0.945,
+      "delta": -0.0546
+    }
+  ],
+  "warnings": [],
+  "missingCases": [],
+  "missingMetrics": [],
+  "unbaselined": []
+}
+```
+
+`status` is `passed`, `warning`, or `failed`. `regressions` carries FAIL
+entries and `warnings` carries WARNING entries; both use the same entry shape.
+Serialization is deterministic (stable key order, two-space indentation,
+trailing newline).
+
+### 10.5 Regression check command
+
+**(Normative)**
+
+`pnpm benchmark:test` chains the complete regression flow:
+
+```bash
+pnpm build
+node benchmarks/fixtures/generators/generate.mjs
+node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json \
+  --out benchmarks/reports/synthetic.json
+node benchmarks/regression/check.mjs \
+  --golden benchmarks/golden/synthetic-v1.json \
+  --report benchmarks/reports/synthetic.json
+```
+
+The command:
+
+- Regenerates fixtures deterministically (they are gitignored), so a fresh
+  checkout can reproduce the comparison.
+- Writes the comparison result next to the report
+  (`benchmarks/reports/synthetic-comparison.json`).
+- Exits with code `1` only when the comparison status is `failed`.
+- Exits with code `0` for `passed` and `warning` statuses. WARNING is
+  **advisory only**: it flags a small degradation that requires review but
+  does not block CI.
+
+The command is intentionally not coupled to `pnpm test`: unit tests and
+quality benchmarks measure different things and must stay separable. GitHub
+Actions workflow execution and benchmark report artifact upload remain future
+work.
+
+### 10.6 Performance baselines
+
+**(Informative)**
+
+Performance regression is explicitly out of scope for golden regression.
+A future `benchmarks/performance/` directory is reserved for execution time,
+memory usage, and image throughput measurement. Quality regression must not
+be blocked on performance baselines; the two systems remain separate.
+
+---
+
+## 11. Relationship to the CLI
 
 **(Informative)**
 
@@ -471,7 +683,7 @@ metrics.
 
 ---
 
-## 11. Relationship to validation
+## 12. Relationship to validation
 
 **(Informative)**
 
@@ -481,7 +693,7 @@ reports, while manual validation workflows focus on human inspection.
 
 ---
 
-## 12. See also
+## 13. See also
 
 - `benchmarks/README.md`
 - `benchmarks/datasets/synthetic.json`
@@ -498,5 +710,12 @@ reports, while manual validation workflows focus on human inspection.
 - `benchmarks/runners/run.mjs`
 - `benchmarks/runners/alphaforge-adapter.mjs`
 - `benchmarks/runners/report.mjs`
+- `benchmarks/golden/synthetic-v1.json`
+- `benchmarks/regression/types.mjs`
+- `benchmarks/regression/thresholds.mjs`
+- `benchmarks/regression/extract.mjs`
+- `benchmarks/regression/comparator.mjs`
+- `benchmarks/regression/report.mjs`
+- `benchmarks/regression/check.mjs`
 - `docs/validation-strategy.md`
-- `ADR-018`, `ADR-019`, and `ADR-020` in `ADR.md`
+- `ADR-018`, `ADR-019`, `ADR-020`, and `ADR-021` in `ADR.md`

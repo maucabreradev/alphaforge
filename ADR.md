@@ -30,6 +30,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-018 | Benchmark Framework Architecture                                     | Accepted |
 | ADR-019 | Benchmark Fixture Generation Architecture                            | Accepted |
 | ADR-020 | Benchmark Execution and Report Architecture                          | Accepted |
+| ADR-021 | Golden Regression and Benchmark Stability Architecture               | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -950,3 +951,134 @@ alphaThreshold })` that returns the cropped alpha, cropped foreground, and
   determinism while keeping failures visible. Postponing background estimation
   error honors the metric contract until the runner can supply the required
   context.
+
+## ADR-021: Golden Regression and Benchmark Stability Architecture
+
+- **Status:** Accepted
+- **Context:** Phase 3.3 (Milestone 8.9) transforms the benchmark framework
+  from an execution system into a regression protection system. The purpose is
+  no longer to evaluate whether AlphaForge works; the runner already measures
+  that. The purpose is to detect quality regressions when reconstruction
+  algorithms evolve. AlphaForge requires deterministic quality regression
+  protection without freezing implementation details: baselines must detect
+  meaningful degradation while remaining insensitive to environment noise and
+  floating-point identity. The benchmark framework remains an external
+  evaluation layer (ADR-018/019/020): it consumes only the public API, never
+  imports `src/`, and must never influence runtime behavior.
+- **Decision:**
+  - Golden regression compares metric outputs only. It does NOT compare:
+    - generated PNG files;
+    - complete benchmark reports;
+    - execution metadata;
+    - timestamps;
+    - machine information;
+    - runtime performance.
+  - It compares metric values against recorded baselines under acceptable
+    tolerances.
+  - Golden baselines live in `benchmarks/golden/` as committed JSON files
+    derived from real benchmark reports. Values are never hand-invented: the
+    extractor in `benchmarks/regression/extract.mjs` derives a baseline from
+    the `results` block of a report produced by the Phase 3.2 runner.
+  - Golden files contain only stable comparison data. They never contain
+    environment information, paths, timestamps, or execution metadata.
+  - Golden files use the exact metric names emitted by the report
+    (`alpha-accuracy`, `edge-preservation`, `halo-reduction`). There is no
+    mapping layer between golden names and report names.
+  - Scores are stored rounded to 4 decimal places (for example `0.9978`, never
+    `0.99783472837482`). The goal is regression detection, not floating point
+    identity.
+  - Per-metric default tolerances are defined in
+    `benchmarks/regression/thresholds.mjs` and are baked into the golden file
+    at extraction time:
+    - `alpha-accuracy`: tolerance `0.005`;
+    - `edge-preservation`: tolerance `0.01`;
+    - `halo-reduction`: tolerance `0.01`.
+      These defaults reflect the 8-bit PNG quantization noise (1/255 steps) of
+      the fixture format (ADR-019) and small platform differences in metric
+      evaluation. Per-case overrides are allowed when a case requires a tighter
+      or looser band.
+  - A comparison classifies every golden metric entry into one of three
+    states, where `baseline` is the stored score, `tolerance` the accepted
+    degradation, and `warningMargin` the additional degradation band below the
+    acceptance line (`warningMargin` defaults to the metric tolerance):
+    - **PASS** — `actual >= baseline - tolerance`. Example: baseline `0.990`,
+      tolerance `0.005`, accepted `>= 0.985`, actual `0.991`.
+    - **WARNING** — `baseline - tolerance - warningMargin <= actual <
+baseline - tolerance`. Example: baseline `0.990`, tolerance `0.005`,
+      warning band `[0.980, 0.985)`, actual `0.982`. WARNING is **advisory
+      only**: it indicates a degradation requiring review, but it does not
+      block CI.
+    - **FAIL** — `actual < baseline - tolerance - warningMargin`. Example:
+      baseline `0.990`, tolerance `0.005`, actual `0.960`.
+  - The comparison result is a deterministic object with a `status` of
+    `passed`, `warning`, or `failed`, plus structured `regressions` (FAIL
+    entries) and `warnings` (WARNING entries) carrying `case`, `metric`,
+    `baseline`, `actual`, and `delta`.
+  - A golden case missing from the actual report, or a golden metric missing
+    from an actual case, is a FAIL: a case or metric that disappeared is a
+    regression. Report cases or metrics without a golden entry are
+    `unbaselined` and informational only; they never affect the exit status.
+  - Metrics with `applicable: false` never enter a golden baseline and are
+    excluded from comparison.
+  - The comparison engine is deterministic, pure, and independent of `src/`,
+    the public API, the fixture generators, and the runner. It imports only
+    Node built-ins and sibling regression modules.
+  - The CI benchmark command is `pnpm benchmark:test`. It chains the fixture
+    generator, the runner, and the regression check so a fresh checkout can
+    reproduce the comparison. The command exits with code `1` only when the
+    comparison status is `failed`; `warning` and `passed` exit with code `0`.
+    GitHub Actions workflow execution and artifact upload remain future work
+    and are not part of this phase.
+  - Performance regression is explicitly out of scope for golden regression.
+    A future `benchmarks/performance/` directory is reserved for execution
+    time, memory usage, and throughput measurement. Quality regression must
+    not be blocked on performance baselines.
+- **Rejected Alternatives:**
+  - **Comparing generated PNG files or full reports:** Rejected because byte
+    identity is not guaranteed across environments and sharp versions
+    (ADR-019), and report structure is not a quality signal. Metric scores
+    under tolerance are the meaningful regression signal.
+  - **Storing full-precision scores:** Rejected because excessive precision
+    turns environment noise into false regressions. The goal is regression
+    detection, not floating point identity.
+  - **Translating metric names between golden files and reports:** Rejected
+    because a mapping layer adds a second source of truth. Using the real
+    report metric names in the golden file keeps the data model identical to
+    the report.
+  - **Failing CI on WARNING:** Rejected. WARNING is advisory: it flags a small
+    degradation for human review but does not block the pipeline. Only FAIL —
+    degradation beyond the warning band — blocks CI.
+  - **Hand-writing golden baselines:** Rejected because manually invented
+    values would not represent the measured quality of the current
+    implementation. Baselines must be derived from real reports so a
+    legitimate algorithmic improvement raises the baseline through a
+    deliberate regeneration workflow.
+  - **Mixing performance regression into the golden layer:** Rejected because
+    performance is environment-dependent and has different tolerance
+    semantics. Quality regression and performance regression must remain
+    separate systems.
+- **Consequences:**
+  **Positive:**
+  - The frozen core and public API remain untouched; the framework continues
+    to consume only `dist/index.js`.
+  - Quality regressions are detected deterministically with an explicit
+    tolerance philosophy.
+  - Baselines are reproducible, derivable, and diff-friendly.
+  - The comparator is pure and independently testable.
+  - WARNING and FAIL semantics give reviewers a graded signal without
+    interrupting CI for small drift.
+
+  **Negative:**
+  - The golden baseline is only as current as the last deliberate regeneration;
+    regenerating it must remain an explicit, reviewed action.
+  - Default tolerances are calibrated for the synthetic suite; real-asset
+    suites may need recalibration when they are added.
+  - The `benchmark:test` command requires a built `dist/` and regenerates
+    fixtures, so it is heavier than a unit test command.
+
+- **Rationale:** Comparing rounded metric values under explicit tolerances
+  gives AlphaForge deterministic regression protection that is insensitive to
+  environment noise, respects the ADR-018/019/020 boundaries, and does not
+  freeze implementation details. A pure comparator, a derived baseline, and a
+  graded PASS/WARNING/FAIL model keep the system simple, auditable, and
+  aligned with the project's determinism and reliability principles.

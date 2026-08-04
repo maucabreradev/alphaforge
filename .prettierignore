@@ -3,3 +3,7 @@
 # Derived artifact owned by the fixture generator (serializeManifest).
 # Do not reformat: the generator rewrites this file on every run.
 benchmarks/datasets/synthetic.json
+
+# Derived artifact owned by the golden extractor (serializeGoldenBaseline).
+# Do not reformat: the extractor rewrites this file on every regeneration.
+benchmarks/golden/

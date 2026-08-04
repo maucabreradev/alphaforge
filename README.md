@@ -102,7 +102,7 @@ node index.mjs
 ## Validation and Benchmarks
 
 - `validation/` contains manual QA workflows and real AI-generated asset scenarios for human inspection.
-- `benchmarks/` will contain quantitative quality benchmarks in a future milestone.
+- `benchmarks/` contains deterministic quantitative quality benchmarks: synthetic fixture generation, metric implementations, benchmark execution, deterministic reports, and golden regression for detecting quality regressions.
 
 See `validation/README.md` and `benchmarks/README.md` for details.
 

@@ -28,6 +28,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "benchmark:test": "pnpm build && node benchmarks/fixtures/generators/generate.mjs && node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json --out benchmarks/reports/synthetic.json && node benchmarks/regression/check.mjs --golden benchmarks/golden/synthetic-v1.json --report benchmarks/reports/synthetic.json",
     "prepublishOnly": "pnpm run build && pnpm run typecheck && pnpm run test"
   },
   "keywords": [
