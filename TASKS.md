@@ -278,10 +278,18 @@
 
 ## Milestone 9 — CLI
 
-- [ ] Command line interface
-- [ ] Reuse public API examples and validation scenarios
-- [ ] Reuse benchmark definitions for CLI quality reports
-- [ ] No direct dependency on internal scripts
+- [x] ADR-023 — `reconstructPipeline` cleanup option passthrough (API completeness correction)
+- [x] ADR-024 — CLI architecture (top-level `cli/`, public-API-only boundary, `node:util parseArgs`)
+- [x] `alphaforge reconstruct` command (background analysis, explicit backgrounds, cleanup, trim, export)
+- [x] `alphaforge analyze` command (deterministic background analysis report)
+- [x] Global `--help` / `--version` usage
+- [x] CLI consumes the public API (`dist/index.js`) only; no `src/` imports (enforced by import-boundary test)
+- [x] Paired background flag validation (`--background-a`/`--background-b`) with usage error (exit code 2)
+- [x] `--verbose` pipeline execution summary (backgrounds, confidence, cleanup stages, trim, dimensions, crop)
+- [x] CLI unit tests, integration tests, and determinism checks
+- [x] CLI user documentation (`docs/cli.md`) and `README.md` updates
+- [ ] Reuse benchmark definitions for CLI quality reports (deferred — benchmark infrastructure remains developer tooling)
+- [x] No direct dependency on internal scripts
 
 ---
 

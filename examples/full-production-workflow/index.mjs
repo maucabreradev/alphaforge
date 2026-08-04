@@ -62,10 +62,9 @@ const { alpha, foreground, crop } = await reconstructPipeline({
       connectivity: 4,
     },
     colorDecontamination: {
+      background: analysisA.background,
       strength: 0.5,
       distanceThreshold: 0.2,
-      backgroundA: analysisA.background,
-      backgroundB: analysisB.background,
     },
   },
   trim: {

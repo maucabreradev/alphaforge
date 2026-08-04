@@ -1,6 +1,8 @@
 import type { AlphaChannelData, ForegroundImageData } from "../reconstruction/index.js";
 import type {
+  AlphaMedianFilterOptions,
   AlphaThresholdOptions,
+  ColorDecontaminationOptions,
   MorphologyOptions,
   NoiseRemovalOptions,
 } from "../cleanup/index.js";
@@ -24,9 +26,22 @@ export interface ReconstructPipelineCleanupOptions {
   readonly noiseRemoval?: NoiseRemovalOptions;
 
   /**
+   * Optional alpha median filter stage.
+   */
+  readonly alphaMedianFilter?: AlphaMedianFilterOptions;
+
+  /**
    * Optional morphological cleanup stage.
    */
   readonly morphology?: MorphologyOptions;
+
+  /**
+   * Optional color decontamination stage.
+   *
+   * Requires the reconstructed foreground, which the pipeline supplies
+   * automatically.
+   */
+  readonly colorDecontamination?: ColorDecontaminationOptions;
 }
 
 /**
@@ -64,6 +79,12 @@ export interface ReconstructPipelineOptions {
    * When provided, the pipeline computes the tightest bounding box containing
    * visible pixels and crops the alpha channel and foreground image before
    * returning them.
+   *
+   * In the pipeline context only `alphaThreshold` is consumed: the `alpha` and
+   * `foreground` fields are produced internally by the reconstruction stages,
+   * so their values in this object are ignored. They remain part of the type
+   * because it is shared with the standalone {@link trimTransparentBorders}
+   * function.
    */
   readonly trim?: TrimTransparentBordersOptions;
 

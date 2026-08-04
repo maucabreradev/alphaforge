@@ -33,10 +33,9 @@ const { alpha, foreground } = await reconstructPipeline({
   backgroundB,
   cleanup: {
     colorDecontamination: {
+      background: backgroundA,
       strength: 0.5,
       distanceThreshold: 0.2,
-      backgroundA,
-      backgroundB,
     },
   },
 });

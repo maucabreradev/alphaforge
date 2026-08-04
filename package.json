@@ -12,8 +12,12 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "alphaforge": "./cli/dist/cli.js"
+  },
   "files": [
     "dist",
+    "cli/dist",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
@@ -21,7 +25,9 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc",
+    "build:cli": "tsc -p cli/tsconfig.json",
     "typecheck": "tsc --noEmit",
+    "typecheck:cli": "tsc -p cli/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -30,7 +36,7 @@
     "format:check": "prettier --check .",
     "benchmark:test": "pnpm build && node benchmarks/fixtures/generators/generate.mjs && node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json --out benchmarks/reports/synthetic.json && node benchmarks/regression/check.mjs --golden benchmarks/golden/synthetic-v1.json --report benchmarks/reports/synthetic.json",
     "benchmark:perf": "pnpm build && node benchmarks/fixtures/generators/generate.mjs && node benchmarks/performance/measure.mjs --suite benchmarks/datasets/synthetic.json --out benchmarks/reports/performance.json && node benchmarks/performance/check.mjs --baseline benchmarks/performance/synthetic-v1.json --report benchmarks/reports/performance.json",
-    "prepublishOnly": "pnpm run build && pnpm run typecheck && pnpm run test"
+    "prepublishOnly": "pnpm run build && pnpm run build:cli && pnpm run typecheck && pnpm run typecheck:cli && pnpm run test"
   },
   "keywords": [
     "alpha",

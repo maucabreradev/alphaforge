@@ -117,6 +117,10 @@ Both color conversion functions throw `Error` when the input format or buffer di
 
 The `ReconstructPipelineOptions` object accepts an optional `trim` field of type `TrimTransparentBordersOptions`. When provided, the pipeline crops transparent borders after cleanup (or after reconstruction if cleanup is omitted) and returns the crop rectangle in `ReconstructPipelineResult.crop`.
 
+In the pipeline context, only `alphaThreshold` is consumed: the `alpha` and `foreground` fields of `trim` are produced internally by the reconstruction stages, so any values supplied in those fields are ignored. They remain part of the type because it is shared with the standalone `trimTransparentBorders()` function.
+
+The optional `cleanup` field of `ReconstructPipelineOptions` accepts the same stage configuration as `CleanupOptions` for the pipeline-supplied stages: `threshold`, `noiseRemoval`, `alphaMedianFilter`, `morphology`, and `colorDecontamination`. The pipeline supplies the reconstructed alpha channel and foreground image, so callers only configure the stage-specific options. `colorDecontamination` requires a linear RGB `background` color and uses the reconstructed foreground automatically. When a stage is omitted, it is not applied.
+
 ### Trim
 
 | Name                            | Status | Source file                              | Re-export location                   | Description                                                                                    |

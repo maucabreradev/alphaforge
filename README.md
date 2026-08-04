@@ -99,6 +99,26 @@ cd examples/basic-reconstruction
 node index.mjs
 ```
 
+## Command Line Interface
+
+AlphaForge ships a deterministic CLI that drives the same public pipeline from the terminal. It supports reconstruction with auto-detected or declared backgrounds, all optional cleanup stages, transparent-border trimming, and background analysis.
+
+```bash
+alphaforge reconstruct \
+  --input-a render-white.png \
+  --input-b render-black.png \
+  --output reconstructed.png \
+  --background-a 255,255,255 \
+  --background-b 0,0,0 \
+  --trim
+```
+
+```bash
+alphaforge analyze --input render-white.png
+```
+
+See `docs/cli.md` for the full command reference, flag documentation, and exit codes.
+
 ## Validation and Benchmarks
 
 - `validation/` contains manual QA workflows and real AI-generated asset scenarios for human inspection.
@@ -119,6 +139,7 @@ Key documents:
 - `ADR.md` — architecture decision records.
 - `TASKS.md` — roadmap and milestones.
 - `CHANGELOG.md` — project history.
+- `docs/cli.md` — command-line interface reference.
 - `docs/specifications/` — normative technical specifications for the reconstruction pipeline.
 
 ## Development
@@ -133,13 +154,15 @@ pnpm install
 
 ### Available Scripts
 
-| Script                  | Description                   |
-| ----------------------- | ----------------------------- |
-| `pnpm run build`        | Compile TypeScript to `dist/` |
-| `pnpm run typecheck`    | Run TypeScript type checking  |
-| `pnpm run test`         | Run tests                     |
-| `pnpm run lint`         | Run ESLint                    |
-| `pnpm run format:check` | Check Prettier formatting     |
+| Script                   | Description                    |
+| ------------------------ | ------------------------------ |
+| `pnpm run build`         | Compile TypeScript to `dist/`  |
+| `pnpm run build:cli`     | Compile the CLI to `cli/dist/` |
+| `pnpm run typecheck`     | Run TypeScript type checking   |
+| `pnpm run typecheck:cli` | Type-check the CLI sources     |
+| `pnpm run test`          | Run tests                      |
+| `pnpm run lint`          | Run ESLint                     |
+| `pnpm run format:check`  | Check Prettier formatting      |
 
 ### Workflow
 
@@ -163,11 +186,10 @@ AlphaForge combines unit testing, integration testing, and property-based testin
 
 AlphaForge is pre-1.0. The Core mathematical engine and the public API are frozen as of v0.9.0. Necessary corrections to demonstrable defects may still occur under the 0.x line, but the reconstruction pipeline will not change for visual preference or convenience.
 
-Future improvements, including CLI support and edge-aware refinement, will be implemented as optional layers outside the core engine.
+Future improvements, including edge-aware refinement, will be implemented as optional layers outside the core engine.
 
 ## Limitations
 
-- **No CLI yet.** The current release is a TypeScript library only. A CLI is planned for Milestone 9.
 - **Optional background analysis.** `analyzeBackground()` can estimate background colors from image borders, but the caller must check `isReliable` and decide whether to use the estimate.
 - **Optional refinement features.** Cleanup, color decontamination, and transparent border trimming are implemented as optional, composable layers outside the frozen core. Edge refinement and advanced benchmarks are planned for future milestones.
 - **Manual validation is required for real assets.** Automated tests verify correctness on synthetic inputs; real AI-generated images should be evaluated through the workflows in `validation/`.

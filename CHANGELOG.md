@@ -8,6 +8,38 @@ AlphaForge is currently pre-1.0. Until version 1.0.0 is released, the public API
 
 ## [Unreleased]
 
+### Added
+
+- **Command-line interface (Milestone 9).** Added a deterministic `alphaforge` CLI as a top-level `cli/` package that consumes the public `dist/index.js` API.
+  - `alphaforge reconstruct` runs the full pipeline with auto-detected or declared backgrounds, all optional cleanup stages (`threshold`, `noiseRemoval`, `alphaMedianFilter`, `morphology`, `colorDecontamination`), background validation, transparent-border trimming, and PNG export.
+  - `alphaforge analyze` estimates a background color from an image border using the `border-mean`, `border-median`, or `histogram-peak` strategy.
+  - `alphaforge help` and `alphaforge version` print usage text and the package version.
+  - Strict flag parsing with explicit exit codes: `0` success, `1` processing error, `2` usage error.
+  - Documented in `docs/cli.md`.
+
+### Fixed
+
+- `alphaforge help`, `alphaforge version`, and `alphaforge <command> --help` now
+  print the correct output; previously the bare subcommands failed with
+  "Unknown command".
+- Reconstruct and analyze failures now report the actual library error (for
+  example the image path, validation issues, or the pipeline stage that
+  failed) instead of a generic "Reconstruction pipeline failed" message.
+- `--background` can no longer be combined with `--background-a`/`--background-b`,
+  and `--background-border-width`/`--background-threshold` now require
+  `--validate-background` instead of being silently ignored.
+
+### Changed
+
+- **Pipeline cleanup passthrough (ADR-023).** The public `ReconstructPipelineCleanupOptions` now exposes the already-implemented `alphaMedianFilter` and `colorDecontamination` stages through `reconstructPipeline()`. This is strictly additive: omitting the new options produces identical output to before.
+
+### Documentation
+
+- Added `ADR-023: Pipeline cleanup passthrough` and `ADR-024: CLI architecture`.
+- Reserved `ADR-022` for the benchmark performance baseline.
+- Added `docs/cli.md` with the full CLI reference.
+- Updated `README.md` with a CLI usage section, available scripts, and the project documentation map.
+
 ## [0.9.0] - 2026-08-03
 
 ### Summary

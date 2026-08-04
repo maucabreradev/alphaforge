@@ -45,8 +45,8 @@ node index.mjs
 
 - `scripts/` — Internal utilities and synthetic asset generators.
 - `validation/` — Manual QA workflows and real AI-generated test assets.
-- `benchmarks/` — Future quantitative quality benchmarks.
-- `src/cli/` — Future command-line interface (Milestone 9).
+- `benchmarks/` — Deterministic quantitative quality benchmarks.
+- `cli/` — The command-line interface (Milestone 9), built on the public API.
 
 ## Notes
 

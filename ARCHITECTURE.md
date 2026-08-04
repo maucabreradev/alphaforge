@@ -125,8 +125,6 @@ src/
 
     api/          # Public API boundary (current: src/index.ts)
 
-    cli/          # Future command-line interface (Milestone 9)
-
     refinement/   # Optional deterministic analysis above the frozen core
 
     pipeline/
@@ -152,6 +150,8 @@ src/
 tests/            # Automated unit, integration, and property-based tests
 
 docs/             # Specifications and architecture documentation
+
+cli/              # User-facing CLI application (consumer of the public API)
 
 examples/         # User-facing public API examples
 
@@ -223,6 +223,15 @@ Responsibilities:
 - invoke API
 
 Must never implement algorithms.
+
+The CLI is a consumer application that lives at the top level in `cli/`, separate
+from the library source tree. It consumes AlphaForge exclusively through the
+compiled public API boundary (`dist/index.js`) and must never import internal
+`src/` modules. It is implemented as a TypeScript package with its own
+`cli/tsconfig.json` and emits to `cli/dist/`. The CLI surface is minimal
+(`reconstruct`, `analyze`, `--help`, `--version`); benchmark infrastructure
+remains developer tooling isolated from the CLI. See `docs/cli.md` and
+`ADR-024`.
 
 ---
 
@@ -370,6 +379,13 @@ IO should never perform mathematical processing.
 
 The following directories live at the repository root and are not part of the source tree. They are organized by audience and purpose.
 
+## `cli/`
+
+The user-facing command-line application. The CLI is a consumer of the library:
+it invokes the public API through `dist/index.js` and never imports internal
+`src/` modules or implements algorithms. It is built separately from the
+library (see `cli/tsconfig.json`, `ADR-024`, and `docs/cli.md`).
+
 ## `tests/`
 
 Automated verification. Contains unit tests, integration tests, regression tests, and property-based tests. Tests are deterministic and run in CI. They do not require human judgment.
@@ -402,6 +418,7 @@ Performance baselines (`benchmarks/performance/`) are a purely observational, lo
 
 ## Separation of concerns
 
+- `cli/` are for users (command-line workflows).
 - `examples/` are for users.
 - `scripts/` are for contributors.
 - `validation/` are for human QA.

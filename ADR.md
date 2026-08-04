@@ -8,29 +8,32 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 
 ## Index
 
-| Number  | Title                                                                | Status   |
-| ------- | -------------------------------------------------------------------- | -------- |
-| ADR-001 | Use TypeScript with strict mode                                      | Accepted |
-| ADR-002 | Use pnpm as package manager                                          | Accepted |
-| ADR-003 | Use Vitest as test runner                                            | Accepted |
-| ADR-004 | Use ESLint for static analysis                                       | Accepted |
-| ADR-005 | Use Sharp as the image loading backend                               | Accepted |
-| ADR-006 | Use RGBA8 as the canonical internal image representation             | Accepted |
-| ADR-007 | Use Conventional Commits                                             | Accepted |
-| ADR-008 | Use a main/develop/feature branch workflow with squash merge         | Accepted |
-| ADR-009 | Use Float32Array and LinearImageData for linear RGB color processing | Accepted |
-| ADR-010 | Verification Strategy Using Property-Based Testing                   | Accepted |
-| ADR-011 | PNG Export Strategy                                                  | Accepted |
-| ADR-012 | Background Validation Before Inference                               | Accepted |
-| ADR-013 | Core Freeze                                                          | Accepted |
-| ADR-014 | Public API Freeze                                                    | Accepted |
-| ADR-015 | Refinement Layer Architecture                                        | Accepted |
-| ADR-016 | Refinement Quality Enhancement — Phase 8.7.4                         | Accepted |
-| ADR-017 | Deterministic Transparent Border Cropping                            | Accepted |
-| ADR-018 | Benchmark Framework Architecture                                     | Accepted |
-| ADR-019 | Benchmark Fixture Generation Architecture                            | Accepted |
-| ADR-020 | Benchmark Execution and Report Architecture                          | Accepted |
-| ADR-021 | Golden Regression and Benchmark Stability Architecture               | Accepted |
+| Number  | Title                                                                        | Status   |
+| ------- | ---------------------------------------------------------------------------- | -------- |
+| ADR-001 | Use TypeScript with strict mode                                              | Accepted |
+| ADR-002 | Use pnpm as package manager                                                  | Accepted |
+| ADR-003 | Use Vitest as test runner                                                    | Accepted |
+| ADR-004 | Use ESLint for static analysis                                               | Accepted |
+| ADR-005 | Use Sharp as the image loading backend                                       | Accepted |
+| ADR-006 | Use RGBA8 as the canonical internal image representation                     | Accepted |
+| ADR-007 | Use Conventional Commits                                                     | Accepted |
+| ADR-008 | Use a main/develop/feature branch workflow with squash merge                 | Accepted |
+| ADR-009 | Use Float32Array and LinearImageData for linear RGB color processing         | Accepted |
+| ADR-010 | Verification Strategy Using Property-Based Testing                           | Accepted |
+| ADR-011 | PNG Export Strategy                                                          | Accepted |
+| ADR-012 | Background Validation Before Inference                                       | Accepted |
+| ADR-013 | Core Freeze                                                                  | Accepted |
+| ADR-014 | Public API Freeze                                                            | Accepted |
+| ADR-015 | Refinement Layer Architecture                                                | Accepted |
+| ADR-016 | Refinement Quality Enhancement — Phase 8.7.4                                 | Accepted |
+| ADR-017 | Deterministic Transparent Border Cropping                                    | Accepted |
+| ADR-018 | Benchmark Framework Architecture                                             | Accepted |
+| ADR-019 | Benchmark Fixture Generation Architecture                                    | Accepted |
+| ADR-020 | Benchmark Execution and Report Architecture                                  | Accepted |
+| ADR-021 | Golden Regression and Benchmark Stability Architecture                       | Accepted |
+| ADR-022 | Benchmark Performance Baseline (reserved — see note)                         | Reserved |
+| ADR-023 | ReconstructPipeline Cleanup Option Passthrough (API Completeness Correction) | Accepted |
+| ADR-024 | CLI Architecture                                                             | Accepted |
 
 ## ADR-001: Use TypeScript with strict mode
 
@@ -1086,3 +1089,148 @@ baseline - tolerance`. Example: baseline `0.990`, tolerance `0.005`,
   freeze implementation details. A pure comparator, a derived baseline, and a
   graded PASS/WARNING/FAIL model keep the system simple, auditable, and
   aligned with the project's determinism and reliability principles.
+
+## ADR-022: Benchmark Performance Baseline
+
+- **Status:** Reserved
+- **Note:** This number is intentionally reserved for the performance baseline
+  layer of the benchmark framework. ADR-021 (golden regression) deliberately
+  excluded performance concerns: "performance is environment-dependent and has
+  different tolerance semantics. Quality regression and performance regression
+  must remain separate systems." The performance baseline ADR will be written
+  when that work lands; reserving the number now keeps the registry stable and
+  prevents a future renumbering of ADR-023/024.
+
+## ADR-023: ReconstructPipeline Cleanup Option Passthrough (API Completeness Correction)
+
+- **Status:** Accepted
+- **Context:** The standalone `cleanup()` function (Milestone 7, ADR-016 Phase 4)
+  implements five deterministic stages: alpha thresholding, noise removal,
+  alpha median filtering, morphological cleanup, and color decontamination. The
+  `reconstructPipeline()` orchestrator, however, only forwards three of them
+  (`threshold`, `noiseRemoval`, `morphology`). As a result, callers who use
+  `reconstructPipeline()` cannot enable the already-implemented
+  `alphaMedianFilter` and `colorDecontamination` capabilities: the options are
+  silently ignored by the pipeline. Several published examples
+  (`examples/cleanup-pipeline`, `examples/color-decontamination`,
+  `examples/full-production-workflow`) advertise these stages through
+  `reconstructPipeline({ cleanup })`, so the frozen public API surface is
+  inconsistent with the implemented cleanup capabilities.
+
+  Milestone 9 introduces a command-line interface whose primary
+  `reconstruct` command must expose cleanup options (including median
+  filtering and color decontamination) through the mandated single
+  `reconstructPipeline()` entry point. The CLI must not bypass the pipeline or
+  duplicate reconstruction logic. Closing the passthrough gap is therefore
+  required before the CLI can deliver its documented feature set.
+
+- **Decision:**
+  - Extend `ReconstructPipelineCleanupOptions` in `src/pipeline/pipeline-types.ts`
+    with two new optional fields that reuse the existing cleanup option types:
+    - `alphaMedianFilter?: AlphaMedianFilterOptions`;
+    - `colorDecontamination?: ColorDecontaminationOptions`.
+  - Forward both options to `cleanup()` in
+    `src/pipeline/reconstruct-pipeline.ts` alongside the existing three stages.
+  - The pipeline already supplies the reconstructed foreground to `cleanup()`,
+    so color decontamination receives the input it requires without any new
+    plumbing.
+  - This change is an **API completeness correction**, not a redesign. It
+    exposes capabilities that are already implemented, tested, and documented
+    by `cleanup()`.
+  - No reconstruction algorithm, mathematical formula, cleanup implementation,
+    existing default, or existing behavior is modified. The Core Freeze
+    (ADR-013) and Public API Freeze (ADR-014) are preserved: the new fields are
+    optional compatible additions explicitly permitted by ADR-014's
+    "Compatible Changes" list ("Adding new optional fields to existing options
+    objects").
+- **Rejected Alternatives:**
+  - **Having the CLI compose `cleanup()` outside `reconstructPipeline()`:**
+    Rejected because it would bypass the single pipeline entry point mandated
+    by the architecture, duplicate orchestration logic, and run cleanup twice
+    when options mix pipeline-supported and standalone stages.
+  - **Deferring median filtering and color decontamination from the CLI:**
+    Rejected because these capabilities are a core part of the Milestone 9
+    objective ("remove noise", "reduce halos", "apply color decontamination").
+  - **Rewiring the pipeline to reimplement cleanup stages:** Rejected because
+    the pipeline owns orchestration only and must never own algorithms.
+- **Consequences:**
+  - `reconstructPipeline({ cleanup: { alphaMedianFilter, colorDecontamination } })`
+    now behaves as the existing examples advertise.
+  - The three drifting examples are corrected to use the actual
+    `ColorDecontaminationOptions` shape (a single `background` color).
+  - Regression tests prove that pipeline output is unchanged when the new
+    options are omitted, and that the pipeline-applied stages equal the
+    standalone `cleanup()` result on the same inputs.
+  - `API.md` is updated to document the two new optional fields.
+- **Rationale:** The frozen pipeline API should not advertise less than the
+  capabilities it already composes. A strictly additive passthrough of
+  already-implemented options is the smallest correct change that unblocks the
+  CLI without touching the frozen reconstruction engine or altering existing
+  behavior.
+
+## ADR-024: CLI Architecture
+
+- **Status:** Accepted
+- **Context:** Milestone 9 requires an official command-line interface so that
+  users can run AlphaForge reconstruction workflows without writing
+  JavaScript. The CLI must consume AlphaForge exclusively through the frozen
+  public API boundary (`dist/index.js`), must never import internal `src/`
+  modules, and must not re-implement or bypass `reconstructPipeline()`. The
+  benchmark framework is a separate developer evaluation layer and must not
+  become CLI infrastructure. The CLI also needs an argument-parsing approach
+  consistent with the project's zero-unnecessary-dependency philosophy.
+- **Decision:**
+  - The CLI lives in a top-level `cli/` directory, separate from the library
+    source tree (`src/`), the benchmark framework (`benchmarks/`), and the
+    public API examples (`examples/`).
+  - The CLI is a TypeScript package with its own `cli/tsconfig.json` that
+    extends the repository root `tsconfig.json` and emits to `cli/dist/`. It is
+    compiled by a dedicated `build:cli` script.
+  - The CLI consumes AlphaForge **only** through the compiled public entry
+    point (`../../dist/index.js` relative to `cli/src`). Runtime imports never
+    resolve through `src/`. Type-only references also resolve through
+    `dist/index.d.ts`.
+  - CLI development therefore depends on the library build artifact: `pnpm
+build` must run before `build:cli`, `typecheck:cli`, and CLI integration
+    tests. This dependency is documented in `docs/cli.md`.
+  - Argument parsing uses Node's built-in `node:util` `parseArgs` with strict
+    mode. No new runtime dependencies are introduced (Constitution Article
+    XII).
+  - The command surface is minimal: `alphaforge reconstruct` (the primary
+    workflow), `alphaforge analyze` (deterministic background analysis report),
+    and global `--help` / `--version`. No benchmark subcommand is included;
+    benchmark infrastructure remains developer tooling only.
+  - Exit codes: `0` success, `1` processing/validation/reconstruction/export
+    failure, `2` usage errors (unknown flags, missing required options,
+    malformed values, violated flag pairing).
+  - Errors are rendered as user-facing messages without exposing internal
+    implementation details or stack traces. Public error classes are matched by
+    their documented `name` property; the `cause` chain is surfaced at most one
+    level.
+  - Paired flags are validated strictly: `--background-a` and `--background-b`
+    must be provided together, or the CLI returns a usage error (exit `2`).
+- **Rejected Alternatives:**
+  - **Placing the CLI in `src/cli/`:** Rejected because the CLI is a consumer
+    of the library, not part of the library implementation. Keeping it in
+    `src/` would compile consumer code into the library build and blur the
+    public-API-only boundary.
+  - **Using `commander` or `yargs`:** Rejected because the flag surface is
+    small, fixed, and fully typed; a new runtime dependency is not justified
+    (Constitution Article XII, `CLAUDE.md` dependency policy).
+  - **Including a `benchmark` subcommand now:** Rejected because benchmark
+    infrastructure is developer tooling isolated from the CLI, and the runner
+    is not shipped to npm. Benchmark delegation remains a future option.
+  - **Hand-rolled tokenization:** Rejected because `node:util` `parseArgs`
+    provides strict, typed, well-tested parsing with zero dependencies.
+- **Consequences:**
+  - The library `dist/` remains purely the library artifact; the CLI ships its
+    own `cli/dist/`.
+  - The CLI's public-API-only boundary is auditable and enforced by an
+    import-boundary test.
+  - Zero new runtime dependencies.
+  - CI builds the library before linting, building, and type-checking the CLI
+    because the CLI's type graph resolves through `dist/index.d.ts`.
+- **Rationale:** A top-level consumer directory, a single public entry point,
+  strict flag validation, and a zero-dependency parser keep the CLI aligned
+  with AlphaForge's determinism, explicitness, and simplicity principles while
+  preserving the Core Freeze and the benchmark isolation boundary.

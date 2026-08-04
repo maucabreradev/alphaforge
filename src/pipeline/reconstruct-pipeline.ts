@@ -78,7 +78,9 @@ export async function reconstructPipeline(
         foreground: currentForeground,
         threshold: options.cleanup.threshold,
         noiseRemoval: options.cleanup.noiseRemoval,
+        alphaMedianFilter: options.cleanup.alphaMedianFilter,
         morphology: options.cleanup.morphology,
+        colorDecontamination: options.cleanup.colorDecontamination,
       });
       currentAlpha = cleanupResult.alpha;
       currentForeground = cleanupResult.foreground ?? currentForeground;

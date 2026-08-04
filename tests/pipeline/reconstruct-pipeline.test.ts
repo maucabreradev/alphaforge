@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { reconstructPipeline, PipelineError } from "../../src/pipeline/index.js";
+import { cleanup } from "../../src/cleanup/index.js";
 import { TrimError } from "../../src/trim/index.js";
 import { srgbToLinear } from "../../src/color/index.js";
 import { loadImage } from "../../src/io/index.js";
@@ -620,5 +621,132 @@ describe("reconstructPipeline", () => {
       const pipelineError = error as PipelineError;
       expect(pipelineError.cause).toBeInstanceOf(TrimError);
     }
+  });
+
+  it("forwards alphaMedianFilter and colorDecontamination to the cleanup stage", async () => {
+    const width = 16;
+    const height = 16;
+    const referenceRgba = buildReferenceRgba(width, height);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "cleanup-passthrough-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "cleanup-passthrough-black.png"),
+    });
+
+    const baseOptions = {
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+    };
+
+    const base = await reconstructPipeline(baseOptions);
+
+    const cleanupOptions = {
+      alphaMedianFilter: { windowSize: 3 },
+      colorDecontamination: { background: BLACK_BACKGROUND, strength: 0.5, distanceThreshold: 0.2 },
+    };
+
+    const directCleanup = cleanup({
+      alpha: base.alpha,
+      foreground: base.foreground,
+      ...cleanupOptions,
+    });
+
+    const viaPipeline = await reconstructPipeline({
+      ...baseOptions,
+      cleanup: cleanupOptions,
+    });
+
+    expect(viaPipeline.alpha.data).toEqual(directCleanup.alpha.data);
+    expect(viaPipeline.foreground.data).toEqual(directCleanup.foreground.data);
+  });
+
+  it("keeps legacy cleanup stages routed through the cleanup pipeline unchanged", async () => {
+    const width = 16;
+    const height = 16;
+    const referenceRgba = buildReferenceRgba(width, height);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "legacy-cleanup-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "legacy-cleanup-black.png"),
+    });
+
+    const baseOptions = {
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+    };
+
+    const base = await reconstructPipeline(baseOptions);
+
+    const legacyOptions = {
+      threshold: { alphaLow: 0.05, alphaHigh: 0.95 },
+      noiseRemoval: { maxArtifactSize: 2, connectivity: 4 },
+      morphology: { opening: { shape: "disk" as const, radius: 1 } },
+    };
+
+    const directCleanup = cleanup({
+      alpha: base.alpha,
+      foreground: base.foreground,
+      ...legacyOptions,
+    });
+
+    const viaPipeline = await reconstructPipeline({
+      ...baseOptions,
+      cleanup: legacyOptions,
+    });
+
+    expect(viaPipeline.alpha.data).toEqual(directCleanup.alpha.data);
+    expect(viaPipeline.foreground.data).toEqual(directCleanup.foreground.data);
+  });
+
+  it("produces identical output when the new cleanup options are omitted", async () => {
+    const width = 16;
+    const height = 16;
+    const referenceRgba = buildReferenceRgba(width, height);
+
+    const whiteObservation = composeObservation(referenceRgba, width, height, [255, 255, 255]);
+    const blackObservation = composeObservation(referenceRgba, width, height, [0, 0, 0]);
+
+    const whitePath = await writePng({
+      ...whiteObservation,
+      path: join(tempDir, "omitted-cleanup-white.png"),
+    });
+    const blackPath = await writePng({
+      ...blackObservation,
+      path: join(tempDir, "omitted-cleanup-black.png"),
+    });
+
+    const options = {
+      observationAPath: whitePath,
+      observationBPath: blackPath,
+      backgroundA: WHITE_BACKGROUND,
+      backgroundB: BLACK_BACKGROUND,
+      cleanup: {
+        threshold: { alphaLow: 0.05, alphaHigh: 0.95 },
+      },
+    };
+
+    const resultA = await reconstructPipeline(options);
+    const resultB = await reconstructPipeline(options);
+
+    expect(resultA.alpha.data).toEqual(resultB.alpha.data);
+    expect(resultA.foreground.data).toEqual(resultB.foreground.data);
   });
 });
