@@ -36,6 +36,18 @@ node index.mjs
 
 A transparent `output.png` containing the reconstructed foreground.
 
+## CLI equivalent
+
+```bash
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-a 255,255,255 \
+  --background-b 0,0,0 \
+  --trim
+```
+
 ## Next steps
 
 - `examples/automatic-background-analysis/` — estimate background colors instead of declaring them

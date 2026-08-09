@@ -106,8 +106,9 @@ written to `benchmarks/reports/<suite-id>.json`:
 node benchmarks/runners/run.mjs --suite benchmarks/datasets/synthetic.json --out /tmp/report.json
 ```
 
-The runner exits with code `1` when any case fails. It is also designed to be
-imported and delegated to by the future CLI (`runBenchmarkSuite`).
+The runner exits with code `1` when any case fails. It is designed to be
+imported and delegated to by the CLI (`runBenchmarkSuite`); this integration
+remains deferred per TASKS.md.
 
 ## Golden regression
 

@@ -92,7 +92,7 @@ The following milestones are complete:
 - Refinement Engine Public API Stabilization: background analysis exposed as a public API.
 - Refinement Quality Enhancement (Milestone 8.7.4): background analysis strategies, alpha-aware sampling, alpha median filtering, and color decontamination.
 
-The active milestone is **Milestone 9 — CLI**, which provides command-line access to the public API.
+Milestone 9 — CLI is complete. The active milestone is **Milestone 10 — Documentation**.
 
 ---
 

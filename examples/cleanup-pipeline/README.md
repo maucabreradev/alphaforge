@@ -45,6 +45,23 @@ node index.mjs
 A transparent `output.png` with small artifacts removed and alpha edges slightly
 smoothed. The exact effect depends on the input images.
 
+## CLI equivalent
+
+```bash
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-a 255,255,255 \
+  --background-b 0,0,0 \
+  --threshold-low 0.01 --threshold-high 0.99 \
+  --noise-removal 4 \
+  --median-filter 3 \
+  --morphology-open disk,1 --morphology-closing disk,1 \
+  --trim \
+  --verbose
+```
+
 ## Cleanup order
 
 The pipeline applies cleanup stages in this order:

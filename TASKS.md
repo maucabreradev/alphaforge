@@ -295,10 +295,10 @@
 
 ## Milestone 10 — Documentation
 
-- [ ] User documentation
-- [ ] API documentation (already covered by `API.md`; review for CLI context)
-- [ ] Examples review after CLI integration
-- [ ] Benchmarks review after 8.9
+- [x] User documentation (README.md onboarding, docs/cli.md, docs/manual-testing.md)
+- [x] API documentation review for CLI context (docs/cli.md references API.md)
+- [x] Examples review after CLI integration (CLI equivalents added to all 8)
+- [x] Benchmarks review after 8.9 (docs/cli.md, benchmarks/README.md updated)
 
 ---
 

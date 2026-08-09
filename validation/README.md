@@ -9,7 +9,7 @@ Validation is **not** automated testing. It is the process of inspecting AlphaFo
 - Provide reproducible manual QA workflows for contributors.
 - Store real AI-generated asset categories for human inspection.
 - Generate comparison reports and debug artifacts that help reviewers judge quality.
-- Feed the future benchmark framework (Milestone 8.9) with fixtures and scenarios.
+- Feed the benchmark framework (Milestone 8.9, complete) with fixtures and scenarios.
 
 ## Structure
 
@@ -86,4 +86,4 @@ node validation/workflows/reconstruct-with-metrics.mjs \
 ## Relationship to benchmarks
 
 - `validation/` provides the scenarios and fixtures that `benchmarks/` will measure in Milestone 8.9.
-- `benchmarks/` will add quantitative metrics and dashboards; `validation/` focuses on human inspection and qualitative assessment.
+- `benchmarks/` provides quantitative metrics and dashboards; `validation/` focuses on human inspection and qualitative assessment.

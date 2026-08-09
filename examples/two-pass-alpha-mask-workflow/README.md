@@ -45,6 +45,34 @@ node index.mjs
 The example prints the refined background colors and confidence scores. If both
 are reliable, it writes a transparent `output.png`.
 
+## CLI equivalent
+
+This example demonstrates a two-pass library workflow using `alphaMask` which is not directly exposed as a single CLI command. The equivalent CLI workflow:
+
+```bash
+# Pass 1: Auto-detect backgrounds
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output pass1.png \
+  --background-strategy border-mean \
+  --trim
+
+# Pass 2: Use explicit backgrounds from Pass 1 analysis (manual step)
+# Note: CLI does not expose alphaMask; use library for two-pass workflow
+alphaforge analyze --input observation-a.png --verbose
+alphaforge analyze --input observation-b.png --verbose
+
+# Then reconstruct with refined backgrounds from analysis
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-a <refined-r,g,b> \
+  --background-b <refined-r,g,b> \
+  --trim
+```
+
 ## Next steps
 
 - `examples/automatic-background-analysis/` — one-pass background estimation

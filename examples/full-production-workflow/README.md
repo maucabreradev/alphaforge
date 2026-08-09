@@ -45,10 +45,28 @@ node index.mjs
 A transparent `output.png` that has been cleaned, decontaminated, and trimmed to
 the smallest bounding box containing visible pixels.
 
+## CLI equivalent
+
+```bash
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-strategy border-mean \
+  --threshold-low 0.01 --threshold-high 0.99 \
+  --noise-removal 4 \
+  --median-filter 3 \
+  --morphology-open disk,1 --morphology-closing disk,1 \
+  --decontaminate-background 255,255,255 \
+  --decontaminate-strength 0.5 --decontaminate-distance 0.2 \
+  --trim \
+  --verbose
+```
+
 ## Next steps
 
 - `examples/automatic-background-analysis/` — learn background analysis in isolation
 - `examples/cleanup-pipeline/` — learn cleanup options in isolation
 - `examples/transparent-border-trimming/` — learn trimming in isolation
 - `validation/workflows/reconstruct-with-metrics.mjs` — manual QA with metrics and debug outputs
-- `benchmarks/` — future quantitative quality benchmarks
+- `benchmarks/` — quantitative quality benchmarks (Milestone 8.9, complete)

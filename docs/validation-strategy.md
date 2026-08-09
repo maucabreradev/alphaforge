@@ -96,9 +96,7 @@ See `benchmarks/README.md` and `docs/benchmarks.md` for the full specification.
 
 ## Relationship to the CLI
 
-The future CLI (Milestone 9) will not implement manual validation logic. It will
-reuse the public API and the scenario definitions from `validation/`. The CLI may
-also consume benchmark definitions from `benchmarks/` to produce quality reports.
+The CLI (Milestone 9, complete) does not implement manual validation logic. It reuses the public API and the scenario definitions from `validation/`. The CLI may also consume benchmark definitions from `benchmarks/` to produce quality reports (deferred per TASKS.md).
 
 ## See also
 

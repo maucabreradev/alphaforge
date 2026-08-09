@@ -47,6 +47,22 @@ The example prints the measured background colors and confidence scores. If both
 are reliable, it writes a transparent `output.png`. If not, it prints the concerns
 and exits without running reconstruction.
 
+## CLI equivalent
+
+```bash
+# Analyze backgrounds first
+alphaforge analyze --input observation-a.png --verbose
+alphaforge analyze --input observation-b.png --verbose
+
+# Reconstruct with auto-detected backgrounds
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-strategy border-mean \
+  --trim
+```
+
 ## Next steps
 
 - `examples/two-pass-alpha-mask-workflow/` — refine the background estimate by excluding foreground pixels

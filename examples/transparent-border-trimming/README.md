@@ -43,6 +43,30 @@ node index.mjs
 A transparent `output.png` cropped to the tightest bounding box around visible
 pixels. The console prints the crop rectangle.
 
+## CLI equivalent
+
+```bash
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-a 255,255,255 \
+  --background-b 0,0,0 \
+  --trim \
+  --verbose
+```
+
+Custom trim threshold:
+```bash
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-a 255,255,255 \
+  --background-b 0,0,0 \
+  --trim --trim-threshold 0.01
+```
+
 ## Parameters
 
 - `alphaThreshold` — pixels with alpha strictly greater than this value are

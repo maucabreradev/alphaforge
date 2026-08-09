@@ -49,6 +49,21 @@ If the declared colors match the image borders, a transparent `output.png` is
 written. If they do not match, a `BackgroundMismatchError` is thrown with context
 explaining the mismatch.
 
+## CLI equivalent
+
+```bash
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-a 255,255,255 \
+  --background-b 0,0,0 \
+  --validate-background \
+  --background-border-width 6 \
+  --background-threshold 0.1 \
+  --trim
+```
+
 ## Next steps
 
 - `examples/automatic-background-analysis/` — estimate background colors when you are not sure of the exact values

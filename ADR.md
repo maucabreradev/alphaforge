@@ -31,7 +31,7 @@ Only accepted decisions are recorded here. Proposals and discussions should happ
 | ADR-019 | Benchmark Fixture Generation Architecture                                    | Accepted |
 | ADR-020 | Benchmark Execution and Report Architecture                                  | Accepted |
 | ADR-021 | Golden Regression and Benchmark Stability Architecture                       | Accepted |
-| ADR-022 | Benchmark Performance Baseline (reserved — see note)                         | Reserved |
+| ADR-022 | Benchmark Performance Baseline                                               | Accepted |
 | ADR-023 | ReconstructPipeline Cleanup Option Passthrough (API Completeness Correction) | Accepted |
 | ADR-024 | CLI Architecture                                                             | Accepted |
 
@@ -1092,14 +1092,20 @@ baseline - tolerance`. Example: baseline `0.990`, tolerance `0.005`,
 
 ## ADR-022: Benchmark Performance Baseline
 
-- **Status:** Reserved
-- **Note:** This number is intentionally reserved for the performance baseline
-  layer of the benchmark framework. ADR-021 (golden regression) deliberately
-  excluded performance concerns: "performance is environment-dependent and has
-  different tolerance semantics. Quality regression and performance regression
-  must remain separate systems." The performance baseline ADR will be written
-  when that work lands; reserving the number now keeps the registry stable and
-  prevents a future renumbering of ADR-023/024.
+- **Status:** Accepted
+- **Context:** Milestone 8.9 Phase 3.3 added a performance baseline subsystem to the benchmark framework. The golden regression (ADR-021) compares metric scores for quality regression but explicitly excludes performance concerns because "performance is environment-dependent and has different tolerance semantics." A separate, purely observational performance baseline was needed to detect wall-clock regressions in the benchmark runner without influencing quality evaluation or CI.
+- **Decision:**
+  - Add a performance baseline subsystem in `benchmarks/performance/` as a purely local, observational tool.
+  - The subsystem measures wall-clock execution time of the benchmark runner via an optional timing callback that never modifies benchmark execution, deterministic reports, or golden regression results.
+  - Acceptable slowdown limits are multiplicative: WARNING at 2×, FAIL at 3× over the committed reference baseline.
+  - The official reference baseline (`benchmarks/performance/synthetic-v1.json`) records execution time on the maintainer's reference environment and must not be routinely regenerated.
+  - The performance baseline never runs in CI and never influences quality evaluation or golden regression.
+  - Commands: `pnpm benchmark:perf` chains fixture generation, measurement, and comparison.
+- **Consequences:**
+  - Quality regression and performance regression remain separate systems (ADR-021).
+  - Performance measurements are environment-dependent; only FAIL (3× slowdown) indicates a likely algorithmic regression.
+  - The baseline is a derived artifact like the golden baseline; regeneration requires explicit, reviewed action.
+- **Rationale:** Separating performance from quality regression preserves ADR-021's deterministic, environment-free comparison model while still providing a local tool to detect significant algorithmic slowdowns.
 
 ## ADR-023: ReconstructPipeline Cleanup Option Passthrough (API Completeness Correction)
 

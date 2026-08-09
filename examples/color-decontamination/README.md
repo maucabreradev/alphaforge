@@ -44,6 +44,22 @@ node index.mjs
 A transparent `output.png` with reduced background color spill around edges. The
 effect is most visible on hair, fur, glows, and soft anti-aliased boundaries.
 
+## CLI equivalent
+
+```bash
+alphaforge reconstruct \
+  --input-a observation-a.png \
+  --input-b observation-b.png \
+  --output output.png \
+  --background-a 255,255,255 \
+  --background-b 0,0,0 \
+  --decontaminate-background 255,255,255 \
+  --decontaminate-strength 0.5 \
+  --decontaminate-distance 0.2 \
+  --trim \
+  --verbose
+```
+
 ## Parameters
 
 - `strength` — how aggressively to remove the background tint (default: 0.5)

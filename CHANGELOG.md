@@ -35,8 +35,7 @@ AlphaForge is currently pre-1.0. Until version 1.0.0 is released, the public API
 
 ### Documentation
 
-- Added `ADR-023: Pipeline cleanup passthrough` and `ADR-024: CLI architecture`.
-- Reserved `ADR-022` for the benchmark performance baseline.
+- Added `ADR-022: Benchmark Performance Baseline`, `ADR-023: Pipeline cleanup passthrough`, and `ADR-024: CLI architecture`.
 - Added `docs/cli.md` with the full CLI reference.
 - Updated `README.md` with a CLI usage section, available scripts, and the project documentation map.
 
